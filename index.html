@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123f46">
+  <title>Sottovento — Impara a navigare</title>
+  <style>
+    :root {
+      --paper: #f4f1e9;
+      --card: #fffdf8;
+      --ink: #153d43;
+      --muted: #698085;
+      --line: #dce3df;
+      --teal: #157e78;
+      --teal-soft: #e2f1ed;
+      --orange: #e57c4e;
+      --orange-soft: #fff0e7;
+      --sea: #083f4e;
+      --good: #16786c;
+      --warn: #b66a24;
+      --bad: #b65143;
+      --shadow: 0 12px 35px rgba(20, 54, 57, 0.07);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, canvas:focus-visible {
+      outline: 3px solid rgba(229, 124, 78, 0.45);
+      outline-offset: 3px;
+    }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    .page-header {
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 26px 28px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      background: var(--ink);
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+    .brand p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .header-actions { display: flex; gap: 9px; }
+
+    .button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: 10px;
+      min-height: 39px;
+      padding: 8px 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-weight: 650;
+      font-size: 13px;
+      transition: background 150ms, border-color 150ms, transform 150ms;
+    }
+    .button:hover { background: #f2f6f2; border-color: #bdcec7; }
+    .button:active { transform: translateY(1px); }
+    .button.primary { background: var(--ink); color: white; border-color: var(--ink); }
+    .button.primary:hover { background: #22535a; }
+    .button.accent { background: var(--orange); color: white; border-color: var(--orange); }
+    .button.accent:hover { background: #ce683d; }
+    .button.active { background: var(--orange-soft); border-color: var(--orange); color: #9a4b27; }
+    .button svg { width: 16px; height: 16px; flex: 0 0 auto; }
+
+    main { max-width: 1460px; margin: 0 auto; padding: 0 28px 36px; }
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 348px;
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(27, 73, 76, 0.09);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+    .simulator-card { overflow: hidden; min-width: 0; }
+    .sim-topbar {
+      min-height: 65px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px 12px 20px;
+    }
+    .sailing-state { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 100px;
+      padding: 5px 10px;
+      background: var(--teal-soft);
+      color: var(--good);
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .badge.warning { background: var(--orange-soft); color: var(--warn); }
+    .tack-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .sim-actions { display: flex; gap: 7px; }
+    .icon-button { width: 39px; padding: 0; }
+    .speed-button { min-width: 51px; padding-inline: 10px; font-variant-numeric: tabular-nums; }
+
+    .canvas-wrap {
+      position: relative;
+      height: clamp(410px, 55vh, 650px);
+      min-height: 390px;
+      background: var(--sea);
+      overflow: hidden;
+    }
+    #sea { display: block; width: 100%; height: 100%; }
+    #sea.placing { cursor: crosshair; }
+    .canvas-hud {
+      position: absolute;
+      top: 16px;
+      pointer-events: none;
+      color: white;
+      text-shadow: 0 1px 5px rgba(0, 20, 25, 0.35);
+    }
+    .canvas-hud.left { left: 18px; }
+    .canvas-hud.right { right: 18px; text-align: right; }
+    .hud-eyebrow {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      opacity: 0.7;
+      font-weight: 700;
+    }
+    .hud-value { margin-top: 3px; font-size: 14px; font-weight: 700; }
+    .hud-sub { margin-top: 2px; font-size: 11px; opacity: 0.74; }
+    .canvas-legend {
+      position: absolute;
+      left: 17px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: rgba(255,255,255,0.7);
+      font-size: 10px;
+      pointer-events: none;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-line { width: 19px; height: 2px; background: #a5e8dd; }
+    .legend-line.orange { background: #f6aa73; border-top: 1px dashed #f6aa73; height: 0; }
+    .placing-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      border-radius: 30px;
+      padding: 8px 14px;
+      background: rgba(7, 36, 43, 0.88);
+      color: white;
+      font-size: 12px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .arrival {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(4, 35, 43, 0.6);
+      backdrop-filter: blur(4px);
+      padding: 20px;
+    }
+    .arrival-card {
+      width: min(390px, 100%);
+      border-radius: 20px;
+      background: var(--card);
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 20px 70px rgba(0,0,0,0.25);
+    }
+    .arrival-symbol {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      margin: 0 auto 13px;
+      display: grid;
+      place-items: center;
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-size: 24px;
+    }
+    .arrival h2 { font-family: Georgia, serif; font-size: 27px; margin: 0 0 7px; }
+    .arrival p { color: var(--muted); margin: 0 0 19px; }
+    .arrival-stats { display: flex; justify-content: center; gap: 35px; margin-bottom: 22px; }
+    .arrival-stats strong { display: block; font-size: 22px; }
+    .arrival-stats span { color: var(--muted); font-size: 11px; }
+    .arrival-actions { display: flex; gap: 8px; justify-content: center; }
+
+    .instruments {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--line);
+    }
+    .instrument { padding: 15px 18px; border-right: 1px solid var(--line); }
+    .instrument:last-child { border-right: 0; }
+    .instrument-label { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+    .instrument-value { font-size: 20px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .instrument-value small { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .instrument-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    .coach {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 15px 20px 13px;
+      background: #f8faf5;
+    }
+    .coach-icon {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: bold;
+    }
+    .coach strong { display: block; font-size: 12px; margin-bottom: 2px; }
+    .coach p { margin: 0; color: #587278; font-size: 12px; }
+    .shortcuts {
+      padding: 0 20px 14px 60px;
+      color: #829295;
+      font-size: 10px;
+      background: #f8faf5;
+    }
+    kbd {
+      border: 1px solid #d7dfda;
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      padding: 0 4px;
+      background: white;
+      font-family: inherit;
+      font-size: 9px;
+      color: #5e7579;
+    }
+
+    .controls-column { display: flex; flex-direction: column; gap: 14px; }
+    .control-card { padding: 19px 20px; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 17px; }
+    .card-heading h2 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 9px; }
+    .step-number {
+      width: 23px;
+      height: 23px;
+      display: inline-grid;
+      place-items: center;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border-radius: 7px;
+      font-size: 11px;
+    }
+    .mini-value { color: var(--muted); font-size: 10px; }
+    .control + .control { margin-top: 17px; }
+    .control-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .control-label label, .control-label .label { font-size: 12px; font-weight: 650; }
+    .control-output { font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .control-output small { color: var(--muted); font-weight: 500; }
+    .control-name { display: flex; align-items: center; gap: 7px; }
+    .control-name label { font-size: 12px; font-weight: 650; }
+    .control-keys { display: inline-flex; gap: 3px; }
+    .control-keys kbd { min-width: 18px; padding: 0 4px; text-align: center; font-size: 9px; }
+    input[type="range"] {
+      width: 100%;
+      height: 5px;
+      margin: 7px 0;
+      appearance: none;
+      border-radius: 10px;
+      background: #dfe8e3;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 5px solid var(--teal);
+      box-shadow: 0 1px 4px rgba(20,60,60,0.2);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--card);
+      border: 5px solid var(--teal);
+      box-shadow: 0 1px 4px rgba(20,60,60,0.2);
+    }
+    input[type="range"].rudder::-webkit-slider-thumb { border-color: var(--orange); }
+    input[type="range"].rudder::-moz-range-thumb { border-color: var(--orange); }
+    .range-labels { display: flex; justify-content: space-between; color: #879699; font-size: 9px; margin-top: 2px; }
+    .wind-actions { display: flex; gap: 8px; margin-top: 17px; }
+    .wind-actions .button { flex: 1; }
+    .switch-button { justify-content: space-between; }
+    .switch {
+      width: 27px;
+      height: 16px;
+      border-radius: 20px;
+      background: #cbd7d2;
+      padding: 3px;
+      transition: background 150ms;
+    }
+    .switch::after {
+      content: "";
+      display: block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: white;
+      transition: transform 150ms;
+    }
+    .active .switch { background: var(--orange); }
+    .active .switch::after { transform: translateX(11px); }
+    .actual-wind { margin-top: 10px; color: var(--muted); font-size: 10px; text-align: center; min-height: 14px; }
+
+    .rudder-header { display: flex; justify-content: space-between; align-items: center; }
+    .text-button { border: 0; background: none; padding: 2px; color: var(--teal); font-size: 10px; font-weight: 700; }
+    .sail-control {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f7f8f3;
+      border-radius: 12px;
+    }
+    .sail-control .control-label { margin-bottom: 3px; }
+    .trim-status { font-size: 9px; padding: 3px 7px; border-radius: 20px; background: #e7eeea; color: var(--muted); white-space: nowrap; }
+    .trim-status.good { color: var(--good); background: var(--teal-soft); }
+    .trim-status.warn { color: var(--warn); background: var(--orange-soft); }
+    .trim-status.bad { color: var(--bad); background: #f9e8e3; }
+    .sail-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 9px; color: var(--muted); }
+    .auto-note { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+
+    .destination-data { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .destination-data > div { background: #f7f8f3; border-radius: 10px; padding: 10px 11px; }
+    .destination-data span { display: block; color: var(--muted); font-size: 9px; margin-bottom: 2px; }
+    .destination-data strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .destination-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .destination-actions .button { padding-inline: 8px; font-size: 11px; }
+
+    .learning-notes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      margin-top: 25px;
+      padding: 4px 3px 0;
+    }
+    .learning-note { display: flex; gap: 12px; }
+    .note-number { font-family: Georgia, serif; color: var(--orange); font-size: 25px; line-height: 1; }
+    .learning-note h3 { margin: 0 0 4px; font-size: 12px; }
+    .learning-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+    dialog {
+      border: 0;
+      border-radius: 20px;
+      padding: 0;
+      width: min(620px, calc(100vw - 32px));
+      max-height: calc(100vh - 50px);
+      color: var(--ink);
+      background: var(--card);
+      box-shadow: 0 25px 90px rgba(0,0,0,0.25);
+    }
+    dialog::backdrop { background: rgba(4, 32, 38, 0.65); backdrop-filter: blur(4px); }
+    .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 25px 14px; }
+    .dialog-header h2 { margin: 0; font-family: Georgia, serif; font-size: 27px; font-weight: 500; }
+    .dialog-body { padding: 0 25px 25px; }
+    .dialog-body h3 { font-size: 13px; margin: 18px 0 5px; }
+    .dialog-body p, .dialog-body li { color: #5d7579; font-size: 12px; line-height: 1.65; }
+    .dialog-body p { margin: 0; }
+    .dialog-body ul { margin: 5px 0; padding-left: 18px; }
+    .key-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; margin-top: 12px; }
+    .key-grid div { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .model-note { background: #f3f6f1; border-radius: 10px; padding: 11px 13px; margin-top: 18px; }
+
+    @media (max-width: 1100px) {
+      .game-layout { grid-template-columns: 1fr; }
+      .controls-column { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; }
+      .canvas-wrap { height: 540px; }
+    }
+    @media (max-width: 760px) {
+      .page-header { padding: 18px 16px 15px; }
+      .brand h1 { font-size: 26px; }
+      .brand p { display: none; }
+      .brand-mark { width: 41px; height: 41px; }
+      .header-actions .button span { display: none; }
+      main { padding: 0 12px 28px; }
+      .controls-column { grid-template-columns: 1fr; }
+      .canvas-wrap { height: 470px; min-height: 370px; }
+      .instruments { grid-template-columns: 1fr 1fr; }
+      .instrument:nth-child(2) { border-right: 0; }
+      .instrument:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .learning-notes { grid-template-columns: 1fr; gap: 15px; }
+      .shortcuts { display: none; }
+      .sim-topbar { padding-left: 14px; }
+      .tack-label { display: none; }
+      .canvas-legend { display: none; }
+      .key-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 430px) {
+      .canvas-wrap { height: 410px; }
+      .canvas-hud.right { top: auto; bottom: 14px; }
+      .instrument { padding: 13px; }
+      .instrument-value { font-size: 18px; }
+      .sim-actions { gap: 4px; }
+      .sim-topbar { padding-right: 10px; }
+      .badge { font-size: 10px; }
+      .arrival-actions { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="31" height="31" viewBox="0 0 32 32" fill="none">
+          <path d="M15.5 4v17H5L15.5 4Z" fill="#F4F1E9"/>
+          <path d="M18 9l8 12h-8V9Z" fill="#79C7B9"/>
+          <path d="M4 24h24l-4 4H9l-5-4Z" fill="#E57C4E"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Sottovento</h1>
+        <p>Il laboratorio interattivo per imparare a navigare</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="button" id="helpButton" aria-label="Apri la guida">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.65.8c0 1.7-2.35 1.9-2.35 3.5"/><path d="M12 17h.01"/></svg>
+        <span>Come si gioca</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="game-layout">
+      <section class="card simulator-card" aria-label="Area di navigazione">
+        <div class="sim-topbar">
+          <div class="sailing-state">
+            <span class="badge warning" id="pointOfSail">Bolina stretta</span>
+            <span class="tack-label" id="tackLabel">Mura a dritta</span>
+          </div>
+          <div class="sim-actions">
+            <button class="button icon-button" id="pauseButton" title="Pausa / riprendi (Spazio)" aria-label="Metti in pausa">
+              <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+            </button>
+            <button class="button icon-button" id="resetButton" title="Ricomincia (R)" aria-label="Ricomincia la rotta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 1.5 7.5"/><path d="M4 4v6h6"/></svg>
+            </button>
+            <button class="button speed-button" id="speedButton" title="Cambia velocità della simulazione">1×</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="sea" tabindex="0" aria-label="Simulatore di navigazione a vela. Usa A e D per il timone, W e S per la randa, Q ed E per il fiocco."></canvas>
+          <div class="canvas-hud left">
+            <div class="hud-eyebrow">Vento reale · da</div>
+            <div class="hud-value" id="hudWind">N · 0° &nbsp; 5,5 m/s</div>
+            <div class="hud-sub">La freccia chiara è il vento apparente</div>
+          </div>
+          <div class="canvas-hud right">
+            <div class="hud-eyebrow">Destinazione</div>
+            <div class="hud-value" id="hudDistance">320 m</div>
+            <div class="hud-sub" id="hudBearing">Rotta 000° N</div>
+          </div>
+          <div class="canvas-legend">
+            <span class="legend-item"><span class="legend-line"></span>vento apparente</span>
+            <span class="legend-item"><span class="legend-line orange"></span>rotta verso la boa</span>
+          </div>
+          <div class="placing-hint" id="placingHint" hidden>Clicca sul mare per posizionare la boa · Esc per annullare</div>
+          <div class="arrival" id="arrival" hidden>
+            <div class="arrival-card">
+              <div class="arrival-symbol">✓</div>
+              <h2>Boa raggiunta</h2>
+              <p>Hai completato la rotta. Prova una nuova destinazione o continua a sperimentare con il vento.</p>
+              <div class="arrival-stats">
+                <div><strong id="arrivalTime">00:00</strong><span>tempo simulato</span></div>
+                <div><strong id="arrivalSpeed">0,0 kn</strong><span>velocità massima</span></div>
+              </div>
+              <div class="arrival-actions">
+                <button class="button" id="continueButton">Continua a navigare</button>
+                <button class="button accent" id="arrivalNewButton">Nuova destinazione</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="instruments">
+          <div class="instrument">
+            <div class="instrument-label">Velocità barca</div>
+            <div class="instrument-value"><span id="speedKnots">0,0</span> <small>kn</small></div>
+            <div class="instrument-sub" id="speedMs">0,0 m/s</div>
+          </div>
+          <div class="instrument">
+            <div class="instrument-label">Prua</div>
+            <div class="instrument-value" id="headingValue">045° <small>NE</small></div>
+            <div class="instrument-sub">direzione della barca</div>
+          </div>
+          <div class="instrument">
+            <div class="instrument-label">Vento apparente</div>
+            <div class="instrument-value"><span id="apparentAngle">45°</span> <small id="apparentSide">dritta</small></div>
+            <div class="instrument-sub" id="apparentSpeed">5,5 m/s</div>
+          </div>
+          <div class="instrument">
+            <div class="instrument-label">Tempo</div>
+            <div class="instrument-value" id="timeValue">00:00</div>
+            <div class="instrument-sub">tempo di simulazione</div>
+          </div>
+        </div>
+
+        <div class="coach" aria-live="polite">
+          <div class="coach-icon">i</div>
+          <div>
+            <strong>Il suggerimento del timoniere</strong>
+            <p id="coachText">La boa è sopravento: naviga di bolina e preparati a cambiare mura.</p>
+          </div>
+        </div>
+        <div class="shortcuts">
+          <kbd>A</kbd> <kbd>D</kbd> timone &nbsp;·&nbsp; <kbd>W</kbd> <kbd>S</kbd> randa &nbsp;·&nbsp; <kbd>Q</kbd> <kbd>E</kbd> fiocco &nbsp;·&nbsp; <kbd>Spazio</kbd> pausa &nbsp;·&nbsp; <kbd>R</kbd> ricomincia
+        </div>
+      </section>
+
+      <aside class="controls-column">
+        <section class="card control-card">
+          <div class="card-heading">
+            <h2><span class="step-number">1</span> Vento</h2>
+            <span class="mini-value">direzione di provenienza</span>
+          </div>
+          <div class="control">
+            <div class="control-label">
+              <label for="windDirection">Direzione</label>
+              <output class="control-output" id="windDirectionOutput" for="windDirection">N · 0°</output>
+            </div>
+            <input type="range" id="windDirection" min="0" max="359" step="1" value="0" aria-label="Direzione di provenienza del vento in gradi">
+            <div class="range-labels"><span>N · 0°</span><span>E · 90°</span><span>S · 180°</span><span>O · 270°</span></div>
+          </div>
+          <div class="control">
+            <div class="control-label">
+              <label for="windSpeed">Intensità</label>
+              <output class="control-output" id="windSpeedOutput" for="windSpeed">5,5 <small>m/s</small></output>
+            </div>
+            <input type="range" id="windSpeed" min="0" max="15" step="0.1" value="5.5" aria-label="Intensità del vento in metri al secondo">
+            <div class="range-labels"><span>calma</span><span>moderato</span><span>forte</span></div>
+          </div>
+          <div class="wind-actions">
+            <button class="button" id="randomWindButton">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h3c4 0 5 10 9 10h6"/><path d="m18 14 3 3-3 3M3 17h3c1.7 0 2.8-1.8 4-4M15 7h6"/><path d="m18 4 3 3-3 3"/></svg>
+              Casuale
+            </button>
+            <button class="button switch-button" id="variableWindButton" aria-pressed="false">
+              Variabile <span class="switch" aria-hidden="true"></span>
+            </button>
+          </div>
+          <div class="actual-wind" id="actualWind">Vento costante</div>
+        </section>
+
+        <section class="card control-card">
+          <div class="card-heading">
+            <h2><span class="step-number">2</span> Comandi</h2>
+            <span class="mini-value">regolazione manuale</span>
+          </div>
+          <div class="control">
+            <div class="rudder-header">
+              <div class="control-name">
+                <label for="rudder">Timone · direzione di virata</label>
+                <span class="control-keys" title="A: sinistra · D: dritta"><kbd>A</kbd><kbd>D</kbd></span>
+              </div>
+              <button class="text-button" id="centerRudder">Centra</button>
+            </div>
+            <div class="control-label" style="margin:5px 0 0">
+              <span></span>
+              <output class="control-output" id="rudderOutput" for="rudder">0° · al centro</output>
+            </div>
+            <input type="range" class="rudder" id="rudder" min="-35" max="35" step="1" value="0" aria-label="Timone: negativo a sinistra, positivo a dritta">
+            <div class="range-labels"><span>← sinistra</span><span>al centro</span><span>dritta →</span></div>
+          </div>
+
+          <div class="sail-control">
+            <div class="control-label">
+              <div class="control-name">
+                <label for="mainSheet">Scotta randa</label>
+                <span class="control-keys" title="W: cazza · S: lasca"><kbd>W</kbd><kbd>S</kbd></span>
+              </div>
+              <span class="trim-status good" id="mainStatus">In regola</span>
+            </div>
+            <input type="range" id="mainSheet" min="0" max="85" step="1" value="18" aria-label="Apertura della randa in gradi">
+            <div class="range-labels"><span>cazzata · 0°</span><span id="mainOutput">18°</span><span>lasca · 85°</span></div>
+            <div class="sail-meta"><span>Spinta propulsiva</span><strong id="mainDrive">0%</strong></div>
+          </div>
+
+          <div class="sail-control">
+            <div class="control-label">
+              <div class="control-name">
+                <label for="jibSheet">Scotta fiocco</label>
+                <span class="control-keys" title="Q: cazza · E: lasca"><kbd>Q</kbd><kbd>E</kbd></span>
+              </div>
+              <span class="trim-status good" id="jibStatus">In regola</span>
+            </div>
+            <input type="range" id="jibSheet" min="0" max="85" step="1" value="18" aria-label="Apertura del fiocco in gradi">
+            <div class="range-labels"><span>cazzata · 0°</span><span id="jibOutput">18°</span><span>lasca · 85°</span></div>
+            <div class="sail-meta"><span>Spinta propulsiva</span><strong id="jibDrive">0%</strong></div>
+          </div>
+          <p class="auto-note">Le vele si dispongono da sole sottovento. Tu controlli quanto lasciarle uscire: <strong>cazza</strong> per chiuderle, <strong>lasca</strong> per aprirle.</p>
+        </section>
+
+        <section class="card control-card">
+          <div class="card-heading">
+            <h2><span class="step-number">3</span> Destinazione</h2>
+          </div>
+          <div class="destination-data">
+            <div><span>Distanza</span><strong id="destinationDistance">320 m</strong></div>
+            <div><span>Rotta</span><strong id="destinationBearing">000° N</strong></div>
+          </div>
+          <div class="destination-actions">
+            <button class="button" id="placeBuoyButton">Posiziona boa</button>
+            <button class="button" id="newRouteButton">Nuova boa</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <section class="learning-notes" aria-label="Nozioni essenziali">
+      <article class="learning-note">
+        <span class="note-number">01</span>
+        <div><h3>Non puoi risalire il vento in linea retta</h3><p>Con il vento in prua le vele non spingono. Tieni un angolo di circa 45° e procedi con bordi alternati per arrivare sopravento.</p></div>
+      </article>
+      <article class="learning-note">
+        <span class="note-number">02</span>
+        <div><h3>Orza verso il vento, poggia allontanandoti</h3><p>Con velocità sufficiente, il timone cambia la prua. Se è troppo angolato, però, funziona anche da freno.</p></div>
+      </article>
+      <article class="learning-note">
+        <span class="note-number">03</span>
+        <div><h3>Segui il vento apparente</h3><p>È la combinazione del vento reale e del movimento della barca. Di bolina servono vele cazzate; in poppa, vele lasche.</p></div>
+      </article>
+    </section>
+  </main>
+
+  <dialog id="helpDialog">
+    <div class="dialog-header">
+      <h2>Prendi il vento con te</h2>
+      <button class="button icon-button" id="closeHelp" aria-label="Chiudi la guida">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p>Raggiungi la boa arancione regolando timone, randa e fiocco. La direzione del vento indica sempre <strong>da dove arriva</strong>: 0° è vento da nord, 90° da est.</p>
+      <h3>La rotta iniziale</h3>
+      <p>La prima boa si trova esattamente sopravento. Puntarla direttamente porta nella zona morta: mantieni invece un angolo di 40–50° rispetto al vento, poi effettua una virata cambiando mura.</p>
+      <h3>Le vele</h3>
+      <ul>
+        <li><strong>Cazza</strong> (riduci i gradi) quando risali il vento.</li>
+        <li><strong>Lasca</strong> (aumenta i gradi) quando il vento arriva dal traverso o da poppa.</li>
+        <li>Osserva lo stato di ogni vela e la sua spinta propulsiva. La regolazione ottimale cambia con la velocità della barca.</li>
+      </ul>
+      <h3>Comandi da tastiera</h3>
+      <div class="key-grid">
+        <div><span>Timone a sinistra / dritta</span><span><kbd>A</kbd> <kbd>D</kbd></span></div>
+        <div><span>Cazza / lasca la randa</span><span><kbd>W</kbd> <kbd>S</kbd></span></div>
+        <div><span>Cazza / lasca il fiocco</span><span><kbd>Q</kbd> <kbd>E</kbd></span></div>
+        <div><span>Pausa / ricomincia</span><span><kbd>Spazio</kbd> <kbd>R</kbd></span></div>
+      </div>
+      <div class="model-note">
+        <p><strong>Il modello.</strong> La simulazione 2D calcola vento apparente, portanza e resistenza delle vele, deriva dello scafo, inerzia ed efficacia del timone. È pensata per visualizzare i comportamenti fondamentali; correnti e onde non sono incluse.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (id) => document.getElementById(id);
+      const canvas = $("sea");
+      const ctx = canvas.getContext("2d");
+      const wrap = $("canvasWrap");
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+      const KNOTS = 1.943844;
+      const STEP = 1 / 120;
+      const TAU = Math.PI * 2;
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
+      const wrapAngle = (angle) => mod(angle + Math.PI, TAU) - Math.PI;
+      const normalizeDegrees = (angle) => mod(angle, 360);
+      const formatNumber = (value, digits = 1) => value.toLocaleString("it-IT", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      const pad = (value, length = 3) => String(Math.round(normalizeDegrees(value)) % 360).padStart(length, "0");
+      const compassNames = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"];
+      const compass = (degrees) => compassNames[Math.round(normalizeDegrees(degrees) / 22.5) % 16];
+      const timeString = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
+      const ui = {
+        pointOfSail: $("pointOfSail"), tackLabel: $("tackLabel"), hudWind: $("hudWind"),
+        hudDistance: $("hudDistance"), hudBearing: $("hudBearing"), speedKnots: $("speedKnots"),
+        speedMs: $("speedMs"), headingValue: $("headingValue"), apparentAngle: $("apparentAngle"),
+        apparentSide: $("apparentSide"), apparentSpeed: $("apparentSpeed"), timeValue: $("timeValue"),
+        coachText: $("coachText"), windDirectionOutput: $("windDirectionOutput"),
+        windSpeedOutput: $("windSpeedOutput"), actualWind: $("actualWind"), rudderOutput: $("rudderOutput"),
+        mainOutput: $("mainOutput"), jibOutput: $("jibOutput"), mainStatus: $("mainStatus"),
+        jibStatus: $("jibStatus"), mainDrive: $("mainDrive"), jibDrive: $("jibDrive"),
+        destinationDistance: $("destinationDistance"), destinationBearing: $("destinationBearing")
+      };
+
+      const controls = {
+        windDirection: $("windDirection"), windSpeed: $("windSpeed"), rudder: $("rudder"),
+        mainSheet: $("mainSheet"), jibSheet: $("jibSheet")
+      };
+
+      const state = {
+        x: 0, y: 0, vx: 0, vy: 0, heading: 45 * DEG, yawRate: 0,
+        rudder: 0, actualRudder: 0, mainSheet: 18, jibSheet: 18,
+        mainAngle: -18 * DEG, jibAngle: -18 * DEG, tackSide: -1,
+        destination: { x: 0, y: 320 }, initialHeading: 45 * DEG,
+        baseWindDirection: 0, baseWindSpeed: 5.5, windDirection: 0, windSpeed: 5.5,
+        variableWind: false, paused: false, timeScale: 1, time: 0, maxSpeed: 0,
+        arrived: false, placing: false, track: [], lastTrackX: 0, lastTrackY: 0,
+        apparent: { forward: -3.89, right: -3.89, speed: 5.5, relative: -45 },
+        main: { drive: 0, efficiency: 0, optimum: 18, alpha: 0 },
+        jib: { drive: 0, efficiency: 0, optimum: 18, alpha: 0 },
+        randomPhase: Math.random() * 20
+      };
+
+      let width = 800;
+      let height = 520;
+      let dpr = 1;
+      let lastFrame = performance.now();
+      let accumulator = 0;
+      const keys = new Set();
+
+      function forwardVector(heading = state.heading) {
+        return { x: Math.sin(heading), y: Math.cos(heading) };
+      }
+
+      function rightVector(heading = state.heading) {
+        return { x: Math.cos(heading), y: -Math.sin(heading) };
+      }
+
+      function trueWindVector() {
+        const toward = (state.windDirection + 180) * DEG;
+        return { x: Math.sin(toward) * state.windSpeed, y: Math.cos(toward) * state.windSpeed };
+      }
+
+      function bodyVelocity() {
+        const f = forwardVector();
+        const r = rightVector();
+        return {
+          forward: state.vx * f.x + state.vy * f.y,
+          right: state.vx * r.x + state.vy * r.y
+        };
+      }
+
+      function apparentWind() {
+        const wind = trueWindVector();
+        const ax = wind.x - state.vx;
+        const ay = wind.y - state.vy;
+        const f = forwardVector();
+        const r = rightVector();
+        const forward = ax * f.x + ay * f.y;
+        const right = ax * r.x + ay * r.y;
+        const sourceX = -ax;
+        const sourceY = -ay;
+        const sourceHeading = Math.atan2(sourceX, sourceY);
+        return {
+          x: ax, y: ay, forward, right, speed: Math.hypot(ax, ay),
+          relative: wrapAngle(sourceHeading - state.heading)
+        };
+      }
+
+      function sailAerodynamics(angle, area, position, apparent) {
+        if (apparent.speed < 0.05) return { forward: 0, right: 0, moment: 0, drive: 0, alpha: 0 };
+
+        let chordForward = -Math.cos(angle);
+        let chordRight = Math.sin(angle);
+        const alignment = chordForward * apparent.forward + chordRight * apparent.right;
+        if (alignment < 0) {
+          chordForward *= -1;
+          chordRight *= -1;
+        }
+
+        const dot = chordForward * apparent.forward + chordRight * apparent.right;
+        const cross = chordRight * apparent.forward - chordForward * apparent.right;
+        const alpha = Math.atan2(cross, dot);
+        const a = Math.abs(alpha);
+        const stall = a <= 18 * DEG ? 1 : Math.exp(-Math.pow((a / DEG - 18) / 24, 2));
+        const cl = 1.5 * Math.sin(2 * a) * stall * Math.sign(alpha);
+        const cd = 0.08 + 1.65 * Math.pow(Math.sin(a), 2);
+        const dynamicPressure = 0.5 * 1.225 * area * apparent.speed * apparent.speed;
+        const flowForward = apparent.forward / apparent.speed;
+        const flowRight = apparent.right / apparent.speed;
+        const liftForward = apparent.right / apparent.speed;
+        const liftRight = -apparent.forward / apparent.speed;
+        const forward = dynamicPressure * (cl * liftForward + cd * flowForward);
+        const right = dynamicPressure * (cl * liftRight + cd * flowRight);
+        return {
+          forward, right, moment: position * right, drive: forward, alpha
+        };
+      }
+
+      function optimalTrim(area, apparent) {
+        let bestAngle = 0;
+        let bestDrive = -Infinity;
+        for (let degrees = 0; degrees <= 85; degrees += 2.5) {
+          const result = sailAerodynamics(state.tackSide * degrees * DEG, area, 0, apparent);
+          if (result.drive > bestDrive) {
+            bestDrive = result.drive;
+            bestAngle = degrees;
+          }
+        }
+        return { angle: bestAngle, drive: Math.max(0, bestDrive) };
+      }
+
+      function approachAngle(current, target, maxDelta) {
+        return current + clamp(wrapAngle(target - current), -maxDelta, maxDelta);
+      }
+
+      function updateWind() {
+        if (!state.variableWind) {
+          state.windDirection = state.baseWindDirection;
+          state.windSpeed = state.baseWindSpeed;
+          return;
+        }
+        const t = state.time + state.randomPhase * 10;
+        const shift = 8 * Math.sin(t / 19) + 3 * Math.sin(t / 5.7 + 1.3);
+        const gust = 1 + 0.11 * Math.sin(t / 8.3 + 0.7) + 0.06 * Math.sin(t / 2.9);
+        state.windDirection = normalizeDegrees(state.baseWindDirection + shift);
+        state.windSpeed = clamp(state.baseWindSpeed * gust, 0, 18);
+      }
+
+      function physicsStep(dt) {
+        state.time += dt;
+        updateWind();
+
+        const apparent = apparentWind();
+        if (Math.abs(apparent.right) > 0.18) state.tackSide = Math.sign(apparent.right);
+        const mainTarget = state.tackSide * state.mainSheet * DEG;
+        const jibTarget = state.tackSide * state.jibSheet * DEG;
+        state.mainAngle = approachAngle(state.mainAngle, mainTarget, 150 * DEG * dt);
+        state.jibAngle = approachAngle(state.jibAngle, jibTarget, 170 * DEG * dt);
+        state.actualRudder += clamp(state.rudder * DEG - state.actualRudder, -100 * DEG * dt, 100 * DEG * dt);
+
+        const main = sailAerodynamics(state.mainAngle, 20, -0.6, apparent);
+        const jib = sailAerodynamics(state.jibAngle, 12, 1.0, apparent);
+        const mainOptimum = optimalTrim(20, apparent);
+        const jibOptimum = optimalTrim(12, apparent);
+        state.apparent = apparent;
+        state.main = {
+          ...main,
+          optimum: mainOptimum.angle,
+          efficiency: mainOptimum.drive > 0.01 ? clamp(main.drive / mainOptimum.drive, 0, 1) : 0
+        };
+        state.jib = {
+          ...jib,
+          optimum: jibOptimum.angle,
+          efficiency: jibOptimum.drive > 0.01 ? clamp(jib.drive / jibOptimum.drive, 0, 1) : 0
+        };
+
+        const velocity = bodyVelocity();
+        const forwardResistance = -(28 * velocity.forward + 22 * velocity.forward * Math.abs(velocity.forward));
+        const lateralResistance = -(150 * velocity.right + 1600 * velocity.right * Math.abs(velocity.right));
+        const rudderDrag = 75 * Math.abs(Math.sin(state.actualRudder)) * velocity.forward * Math.abs(velocity.forward);
+        const totalForward = main.forward + jib.forward + forwardResistance - rudderDrag;
+        const totalRight = main.right + jib.right + lateralResistance;
+        const f = forwardVector();
+        const r = rightVector();
+        const mass = 1600;
+        state.vx += ((f.x * totalForward + r.x * totalRight) / mass) * dt;
+        state.vy += ((f.y * totalForward + r.y * totalRight) / mass) * dt;
+
+        const rudderMoment = 620 * state.actualRudder * velocity.forward * Math.abs(velocity.forward);
+        const yawDamping = -(3000 * state.yawRate + 1500 * state.yawRate * Math.abs(state.yawRate));
+        const moment = main.moment + jib.moment + rudderMoment + yawDamping;
+        state.yawRate += (moment / 3200) * dt;
+        state.yawRate = clamp(state.yawRate, -1.15, 1.15);
+        state.heading = wrapAngle(state.heading + state.yawRate * dt);
+        state.x += state.vx * dt;
+        state.y += state.vy * dt;
+
+        const speed = Math.hypot(state.vx, state.vy);
+        state.maxSpeed = Math.max(state.maxSpeed, speed);
+        if (Math.hypot(state.x - state.lastTrackX, state.y - state.lastTrackY) > 1.8) {
+          state.track.push({ x: state.x, y: state.y });
+          if (state.track.length > 450) state.track.shift();
+          state.lastTrackX = state.x;
+          state.lastTrackY = state.y;
+        }
+
+        if (!state.arrived && Math.hypot(state.x - state.destination.x, state.y - state.destination.y) < 9) {
+          state.arrived = true;
+          state.paused = true;
+          $("arrivalTime").textContent = timeString(state.time);
+          $("arrivalSpeed").textContent = `${formatNumber(state.maxSpeed * KNOTS)} kn`;
+          $("arrival").hidden = false;
+          updatePauseButton();
+        }
+      }
+
+      function destinationInfo() {
+        const dx = state.destination.x - state.x;
+        const dy = state.destination.y - state.y;
+        return { distance: Math.hypot(dx, dy), bearing: normalizeDegrees(Math.atan2(dx, dy) * RAD) };
+      }
+
+      function relativeTrueWind() {
+        return wrapAngle(state.windDirection * DEG - state.heading);
+      }
+
+      function pointOfSail(angle) {
+        const a = Math.abs(angle) * RAD;
+        if (a < 30) return "Zona morta";
+        if (a < 50) return "Bolina stretta";
+        if (a < 70) return "Bolina larga";
+        if (a < 105) return "Traverso";
+        if (a < 140) return "Lasco";
+        if (a < 170) return "Poppa larga";
+        return "Poppa piena";
+      }
+
+      function trimStatus(sheet, sail) {
+        const difference = sheet - sail.optimum;
+        if (Math.abs(sail.alpha) < 3 * DEG && state.apparent.speed > 0.5) return { text: "Fileggia", kind: "warn" };
+        if (Math.abs(difference) <= 7) return { text: "In regola", kind: "good" };
+        if (difference < 0) return { text: "Troppo cazzata", kind: "bad" };
+        return { text: "Troppo lasca", kind: "warn" };
+      }
+
+      function setText(element, value) {
+        if (element.textContent !== value) element.textContent = value;
+      }
+
+      function updateTrimUI(element, status) {
+        if (element.textContent !== status.text) element.textContent = status.text;
+        const className = `trim-status ${status.kind}`;
+        if (element.className !== className) element.className = className;
+      }
+
+      function updateCoach() {
+        const windAngle = Math.abs(relativeTrueWind()) * RAD;
+        const speed = Math.hypot(state.vx, state.vy);
+        const destination = destinationInfo();
+        const destinationWindAngle = Math.abs(wrapAngle(destination.bearing * DEG - state.windDirection * DEG)) * RAD;
+        let message;
+        if (windAngle < 30) {
+          message = speed < 0.5
+            ? "Il vento arriva quasi da prua e le vele non riescono a spingere. Orza fino a circa 45° dal vento, poi regola le scotte."
+            : "Sei nella zona morta: stai perdendo velocità. Orza finché il vento non arriva da un lato, a circa 45° dalla prua.";
+        } else if (Math.abs(state.rudder) > 24 && speed > 1) {
+          message = "Il timone molto angolato produce una virata stretta ma frena la barca. Quando sei sulla rotta, riduci l’angolo.";
+        } else if (state.mainSheet - state.main.optimum > 12) {
+          message = "La randa è troppo lasca per questa andatura: cazzala gradualmente e osserva come cambiano spinta e velocità.";
+        } else if (state.mainSheet - state.main.optimum < -12) {
+          message = "La randa è troppo chiusa: lascala un poco per ridurre lo stallo e ritrovare spinta.";
+        } else if (state.jibSheet - state.jib.optimum > 12) {
+          message = "Il fiocco è troppo lasca: cazzalo per far lavorare meglio le due vele insieme.";
+        } else if (state.jibSheet - state.jib.optimum < -12) {
+          message = "Il fiocco è troppo cazzato: lascialo leggermente e osserva la sua spinta propulsiva.";
+        } else if (destinationWindAngle < 35) {
+          message = "La boa è sopravento: non puntarla direttamente. Fai bordi di bolina alternati e usa il timone per cambiare mura.";
+        } else if (speed < 0.4) {
+          message = "Regola le vele fino allo stato “In regola” e lascia che la barca prenda velocità: il timone diventa efficace con il moto.";
+        } else if (state.main.efficiency > 0.85 && state.jib.efficiency > 0.85) {
+          message = "Ottima regolazione: entrambe le vele spingono bene. Prova piccole variazioni di timone e osserva il vento apparente.";
+        } else {
+          message = "Cerca la regolazione che dà più spinta senza puntare troppo vicino al vento. La velocità migliore non coincide sempre con la rotta più diretta.";
+        }
+        setText(ui.coachText, message);
+      }
+
+      function updateUI() {
+        const speed = Math.hypot(state.vx, state.vy);
+        const heading = normalizeDegrees(state.heading * RAD);
+        const destination = destinationInfo();
+        const trueRelative = relativeTrueWind();
+        const apparentRelative = state.apparent.relative;
+        const point = pointOfSail(trueRelative);
+
+        setText(ui.pointOfSail, point);
+        ui.pointOfSail.className = `badge${point === "Zona morta" ? " warning" : ""}`;
+        setText(ui.tackLabel, Math.abs(trueRelative) < 4 * DEG ? "Vento in prua" : `Mura a ${trueRelative >= 0 ? "dritta" : "sinistra"}`);
+        ui.hudWind.innerHTML = `${compass(state.windDirection)} · ${Math.round(state.windDirection)}° &nbsp; ${formatNumber(state.windSpeed)} m/s`;
+        setText(ui.hudDistance, `${Math.round(destination.distance)} m`);
+        setText(ui.hudBearing, `Rotta ${pad(destination.bearing)}° ${compass(destination.bearing)}`);
+        setText(ui.speedKnots, formatNumber(speed * KNOTS));
+        setText(ui.speedMs, `${formatNumber(speed)} m/s`);
+        ui.headingValue.innerHTML = `${pad(heading)}° <small>${compass(heading)}</small>`;
+        setText(ui.apparentAngle, `${Math.round(Math.abs(apparentRelative) * RAD)}°`);
+        setText(ui.apparentSide, Math.abs(apparentRelative) < 2 * DEG ? "in prua" : apparentRelative >= 0 ? "da dritta" : "da sinistra");
+        setText(ui.apparentSpeed, `${formatNumber(state.apparent.speed)} m/s · ${formatNumber(state.apparent.speed * KNOTS)} kn`);
+        setText(ui.timeValue, timeString(state.time));
+        setText(ui.windDirectionOutput, `${compass(state.baseWindDirection)} · ${Math.round(state.baseWindDirection)}°`);
+        ui.windSpeedOutput.innerHTML = `${formatNumber(state.baseWindSpeed)} <small>m/s · ${formatNumber(state.baseWindSpeed * KNOTS)} kn</small>`;
+        setText(ui.actualWind, state.variableWind
+          ? `Ora: ${Math.round(state.windDirection)}° da ${compass(state.windDirection)} · ${formatNumber(state.windSpeed)} m/s`
+          : "Vento costante");
+
+        const rudderDegrees = Math.round(state.rudder);
+        setText(ui.rudderOutput, `${Math.abs(rudderDegrees)}° · ${rudderDegrees === 0 ? "al centro" : rudderDegrees < 0 ? "sinistra" : "dritta"}`);
+        setText(ui.mainOutput, `${Math.round(state.mainSheet)}°`);
+        setText(ui.jibOutput, `${Math.round(state.jibSheet)}°`);
+        updateTrimUI(ui.mainStatus, trimStatus(state.mainSheet, state.main));
+        updateTrimUI(ui.jibStatus, trimStatus(state.jibSheet, state.jib));
+        setText(ui.mainDrive, `${Math.round(state.main.efficiency * 100)}%`);
+        setText(ui.jibDrive, `${Math.round(state.jib.efficiency * 100)}%`);
+        setText(ui.destinationDistance, `${Math.round(destination.distance)} m`);
+        setText(ui.destinationBearing, `${pad(destination.bearing)}° ${compass(destination.bearing)}`);
+        updateCoach();
+      }
+
+      function resizeCanvas() {
+        const rect = wrap.getBoundingClientRect();
+        width = Math.max(1, rect.width);
+        height = Math.max(1, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+      }
+
+      function worldScale() {
+        return clamp(Math.min(width / 390, height / 275), 1.25, 2.35);
+      }
+
+      function camera() {
+        return {
+          x: state.x + (state.destination.x - state.x) * 0.07,
+          y: state.y + (state.destination.y - state.y) * 0.07
+        };
+      }
+
+      function screenPoint(x, y) {
+        const cam = camera();
+        const scale = worldScale();
+        return { x: width / 2 + (x - cam.x) * scale, y: height / 2 - (y - cam.y) * scale };
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, lineWidth = 1.5, head = 6) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawSea() {
+        const gradient = ctx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, "#0b4b59");
+        gradient.addColorStop(1, "#063744");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        const scale = worldScale();
+        const cam = camera();
+        const spacing = 50 * scale;
+        const originX = mod(width / 2 - cam.x * scale, spacing);
+        const originY = mod(height / 2 + cam.y * scale, spacing);
+        ctx.strokeStyle = "rgba(170, 220, 216, 0.055)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = originX - spacing; x < width + spacing; x += spacing) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, height);
+        }
+        for (let y = originY - spacing; y < height + spacing; y += spacing) {
+          ctx.moveTo(0, y); ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+
+        const wind = trueWindVector();
+        const magnitude = Math.max(0.1, Math.hypot(wind.x, wind.y));
+        const fx = wind.x / magnitude;
+        const fy = -wind.y / magnitude;
+        const drift = state.time * (8 + state.windSpeed * 1.4);
+        ctx.lineCap = "round";
+        for (let i = 0; i < 38; i++) {
+          const baseX = mod(i * 197.3 + 31, width + 120) - 60;
+          const baseY = mod(i * 103.7 + 47, height + 120) - 60;
+          const x = mod(baseX + fx * drift + 60, width + 120) - 60;
+          const y = mod(baseY + fy * drift + 60, height + 120) - 60;
+          const length = 7 + (i % 4) * 2;
+          ctx.strokeStyle = `rgba(190, 229, 225, ${0.08 + (i % 3) * 0.025})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x - fx * length, y - fy * length);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
+        ctx.lineCap = "butt";
+      }
+
+      function drawTrackAndRoute() {
+        const boat = screenPoint(state.x, state.y);
+        const buoy = screenPoint(state.destination.x, state.destination.y);
+        ctx.save();
+        ctx.setLineDash([5, 7]);
+        ctx.strokeStyle = "rgba(246, 170, 115, 0.5)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(boat.x, boat.y);
+        ctx.lineTo(buoy.x, buoy.y);
+        ctx.stroke();
+        ctx.restore();
+
+        if (state.track.length > 1) {
+          ctx.strokeStyle = "rgba(195, 232, 224, 0.28)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          state.track.forEach((point, index) => {
+            const p = screenPoint(point.x, point.y);
+            if (index === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+          });
+          ctx.stroke();
+        }
+      }
+
+      function drawBuoy() {
+        const p = screenPoint(state.destination.x, state.destination.y);
+        if (p.x < -60 || p.x > width + 60 || p.y < -60 || p.y > height + 60) {
+          const cx = width / 2;
+          const cy = height / 2;
+          const angle = Math.atan2(p.y - cy, p.x - cx);
+          const radiusX = width / 2 - 45;
+          const radiusY = height / 2 - 55;
+          const factor = Math.min(Math.abs(radiusX / (Math.cos(angle) || 0.0001)), Math.abs(radiusY / (Math.sin(angle) || 0.0001)));
+          const ax = cx + Math.cos(angle) * factor;
+          const ay = cy + Math.sin(angle) * factor;
+          ctx.save();
+          ctx.translate(ax, ay);
+          ctx.rotate(angle);
+          ctx.fillStyle = "rgba(246, 170, 115, 0.85)";
+          ctx.beginPath();
+          ctx.moveTo(11, 0); ctx.lineTo(-7, -7); ctx.lineTo(-7, 7); ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          return;
+        }
+
+        const pulse = 19 + 4 * Math.sin(state.time * 2.2);
+        ctx.strokeStyle = "rgba(246, 170, 115, 0.24)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = "rgba(246, 170, 115, 0.48)";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, TAU); ctx.stroke();
+        ctx.fillStyle = "rgba(4, 37, 44, 0.3)";
+        ctx.beginPath(); ctx.ellipse(p.x + 2, p.y + 5, 7, 4, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#f39862";
+        ctx.beginPath(); ctx.arc(p.x, p.y, 6.5, 0, TAU); ctx.fill();
+        ctx.fillStyle = "#fff0df";
+        ctx.fillRect(p.x - 1, p.y - 17, 2, 10);
+        ctx.fillStyle = "#f39862";
+        ctx.beginPath(); ctx.moveTo(p.x + 1, p.y - 17); ctx.lineTo(p.x + 10, p.y - 13); ctx.lineTo(p.x + 1, p.y - 9); ctx.closePath(); ctx.fill();
+        ctx.font = "700 9px ui-sans-serif, system-ui";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillText("BOA", p.x, p.y + 31);
+      }
+
+      function drawApparentWind() {
+        if (state.apparent.speed < 0.15) return;
+        const boat = screenPoint(state.x, state.y);
+        const fx = state.apparent.x / state.apparent.speed;
+        const fy = -state.apparent.y / state.apparent.speed;
+        const sx = boat.x - fx * 98;
+        const sy = boat.y - fy * 98;
+        drawArrow(sx, sy, boat.x - fx * 67, boat.y - fy * 67, "rgba(165, 232, 221, 0.9)", 1.8, 7);
+      }
+
+      function drawBoat() {
+        const p = screenPoint(state.x, state.y);
+        const scale = worldScale() / 1.12;
+        ctx.save();
+        ctx.translate(p.x + 2, p.y + 4);
+        ctx.rotate(state.heading);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "rgba(0, 20, 26, 0.28)";
+        ctx.beginPath();
+        ctx.moveTo(0, -23); ctx.bezierCurveTo(7, -15, 9, 5, 7, 16);
+        ctx.lineTo(-7, 16); ctx.bezierCurveTo(-9, 5, -7, -15, 0, -23); ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(state.heading);
+        ctx.scale(scale, scale);
+
+        ctx.save();
+        ctx.translate(0, 16);
+        ctx.rotate(state.actualRudder);
+        ctx.strokeStyle = "#ff9f68";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(0, 8); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "#f6f0df";
+        ctx.strokeStyle = "#d5d9ca";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -24); ctx.bezierCurveTo(7, -16, 9, 4, 7, 15);
+        ctx.quadraticCurveTo(0, 18, -7, 15); ctx.bezierCurveTo(-9, 4, -7, -16, 0, -24);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#234f52";
+        ctx.beginPath(); ctx.ellipse(0, 7, 4.3, 6, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = "#a7b7aa";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, -21); ctx.lineTo(0, 12); ctx.stroke();
+
+        const drawSail = (angle, isMain) => {
+          const flutter = Math.abs(isMain ? state.main.alpha : state.jib.alpha) < 3 * DEG ? Math.sin(state.time * 15) * 1.2 : 0;
+          ctx.save();
+          if (isMain) {
+            const endX = Math.sin(angle) * 19 + flutter;
+            const endY = -5 + Math.cos(angle) * 19;
+            ctx.fillStyle = "#ffd166";
+            ctx.strokeStyle = "#604b27";
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(0, -4); ctx.lineTo(endX, endY); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#345c5b";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(endX, endY); ctx.stroke();
+          } else {
+            const endX = Math.sin(angle) * 14 + flutter;
+            const endY = -2 + Math.cos(angle) * 9;
+            ctx.fillStyle = "#55e0d1";
+            ctx.strokeStyle = "#123f46";
+            ctx.lineWidth = 1.1;
+            ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, -8); ctx.lineTo(endX, endY); ctx.closePath(); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+        };
+        drawSail(state.jibAngle, false);
+        drawSail(state.mainAngle, true);
+        ctx.fillStyle = "#e57c4e";
+        ctx.beginPath(); ctx.arc(0, -5, 1.5, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawNorth() {
+        const x = width - 31;
+        const y = height - 36;
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, 16, 0, TAU); ctx.stroke();
+        drawArrow(x, y + 8, x, y - 9, "rgba(255,255,255,0.75)", 1, 5);
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.font = "700 8px ui-sans-serif, system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("N", x, y - 21);
+      }
+
+      function draw() {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawSea();
+        drawTrackAndRoute();
+        drawBuoy();
+        drawApparentWind();
+        drawBoat();
+        drawNorth();
+      }
+
+      function resetRoute(newDestination = false) {
+        if (newDestination) {
+          const bearing = Math.random() * 360;
+          const distance = 280 + Math.random() * 170;
+          state.destination = { x: Math.sin(bearing * DEG) * distance, y: Math.cos(bearing * DEG) * distance };
+          const relative = Math.abs(wrapAngle(bearing * DEG - state.baseWindDirection * DEG)) * RAD;
+          state.initialHeading = (relative < 40 ? state.baseWindDirection + 45 : bearing) * DEG;
+        } else if (state.destination.x === 0 && state.destination.y === 320) {
+          state.initialHeading = state.baseWindDirection * DEG + 45 * DEG;
+        } else {
+          const bearing = normalizeDegrees(Math.atan2(state.destination.x, state.destination.y) * RAD);
+          const relative = Math.abs(wrapAngle(bearing * DEG - state.baseWindDirection * DEG)) * RAD;
+          state.initialHeading = (relative < 40 ? state.baseWindDirection + 45 : bearing) * DEG;
+        }
+        state.x = 0; state.y = 0; state.vx = 0; state.vy = 0;
+        state.heading = state.initialHeading; state.yawRate = 0;
+        state.rudder = 0; state.actualRudder = 0;
+        state.mainSheet = 18; state.jibSheet = 18;
+        const initialApparent = apparentWind();
+        state.tackSide = initialApparent.right >= 0 ? 1 : -1;
+        state.mainAngle = state.tackSide * 18 * DEG; state.jibAngle = state.tackSide * 18 * DEG;
+        state.time = 0; state.maxSpeed = 0; state.arrived = false; state.paused = false;
+        state.track = [{ x: 0, y: 0 }]; state.lastTrackX = 0; state.lastTrackY = 0;
+        state.placing = false;
+        controls.rudder.value = "0"; controls.mainSheet.value = "18"; controls.jibSheet.value = "18";
+        canvas.classList.remove("placing"); $("placingHint").hidden = true; $("placeBuoyButton").classList.remove("active");
+        $("placeBuoyButton").textContent = "Posiziona boa";
+        $("arrival").hidden = true;
+        updateWind();
+        state.apparent = apparentWind();
+        updatePauseButton();
+        updateUI();
+      }
+
+      function updatePauseButton() {
+        $("pauseButton").setAttribute("aria-label", state.paused ? "Riprendi" : "Metti in pausa");
+        $("pauseIcon").innerHTML = state.paused
+          ? '<path d="M8 5v14l11-7z"/>'
+          : '<path d="M7 5h3v14H7zM14 5h3v14h-3z"/>';
+      }
+
+      function togglePause() {
+        if (state.arrived) return;
+        state.paused = !state.paused;
+        updatePauseButton();
+      }
+
+      function togglePlacing() {
+        state.placing = !state.placing;
+        canvas.classList.toggle("placing", state.placing);
+        $("placingHint").hidden = !state.placing;
+        $("placeBuoyButton").classList.toggle("active", state.placing);
+        $("placeBuoyButton").textContent = state.placing ? "Annulla" : "Posiziona boa";
+        if (state.placing) canvas.focus();
+      }
+
+      function updateKeyboardControls(dt) {
+        let changed = false;
+        if (keys.has("a")) { state.rudder -= 48 * dt; changed = true; }
+        if (keys.has("d")) { state.rudder += 48 * dt; changed = true; }
+        if (keys.has("w")) { state.mainSheet -= 32 * dt; changed = true; }
+        if (keys.has("s")) { state.mainSheet += 32 * dt; changed = true; }
+        if (keys.has("q")) { state.jibSheet -= 32 * dt; changed = true; }
+        if (keys.has("e")) { state.jibSheet += 32 * dt; changed = true; }
+        if (changed) {
+          state.rudder = clamp(state.rudder, -35, 35);
+          state.mainSheet = clamp(state.mainSheet, 0, 85);
+          state.jibSheet = clamp(state.jibSheet, 0, 85);
+          controls.rudder.value = String(Math.round(state.rudder));
+          controls.mainSheet.value = String(Math.round(state.mainSheet));
+          controls.jibSheet.value = String(Math.round(state.jibSheet));
+        }
+      }
+
+      function frame(now) {
+        const dt = Math.min((now - lastFrame) / 1000, 0.06);
+        lastFrame = now;
+        updateKeyboardControls(dt);
+        if (!state.paused) {
+          accumulator += dt * state.timeScale;
+          let steps = 0;
+          while (accumulator >= STEP && steps < 40) {
+            physicsStep(STEP);
+            accumulator -= STEP;
+            steps++;
+          }
+        } else {
+          accumulator = 0;
+        }
+        updateUI();
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      controls.windDirection.addEventListener("input", () => {
+        state.baseWindDirection = Number(controls.windDirection.value);
+        if (!state.variableWind) updateWind();
+      });
+      controls.windSpeed.addEventListener("input", () => {
+        state.baseWindSpeed = Number(controls.windSpeed.value);
+        if (!state.variableWind) updateWind();
+      });
+      controls.rudder.addEventListener("input", () => { state.rudder = Number(controls.rudder.value); });
+      controls.mainSheet.addEventListener("input", () => { state.mainSheet = Number(controls.mainSheet.value); });
+      controls.jibSheet.addEventListener("input", () => { state.jibSheet = Number(controls.jibSheet.value); });
+      $("centerRudder").addEventListener("click", () => { state.rudder = 0; controls.rudder.value = "0"; });
+      $("pauseButton").addEventListener("click", togglePause);
+      $("resetButton").addEventListener("click", () => resetRoute(false));
+      $("newRouteButton").addEventListener("click", () => resetRoute(true));
+      $("arrivalNewButton").addEventListener("click", () => resetRoute(true));
+      $("continueButton").addEventListener("click", () => {
+        state.arrived = false; state.paused = false; $("arrival").hidden = true; updatePauseButton();
+      });
+      $("speedButton").addEventListener("click", () => {
+        const speeds = [1, 2, 4];
+        state.timeScale = speeds[(speeds.indexOf(state.timeScale) + 1) % speeds.length];
+        $("speedButton").textContent = `${state.timeScale}×`;
+      });
+      $("randomWindButton").addEventListener("click", () => {
+        state.baseWindDirection = Math.floor(Math.random() * 360);
+        state.baseWindSpeed = Math.round((3 + Math.random() * 7) * 10) / 10;
+        state.randomPhase = Math.random() * 20;
+        controls.windDirection.value = String(state.baseWindDirection);
+        controls.windSpeed.value = String(state.baseWindSpeed);
+        updateWind();
+      });
+      $("variableWindButton").addEventListener("click", () => {
+        state.variableWind = !state.variableWind;
+        $("variableWindButton").classList.toggle("active", state.variableWind);
+        $("variableWindButton").setAttribute("aria-pressed", String(state.variableWind));
+        state.randomPhase = Math.random() * 20;
+        updateWind();
+      });
+      $("placeBuoyButton").addEventListener("click", togglePlacing);
+      canvas.addEventListener("pointerdown", (event) => {
+        if (!state.placing) return;
+        const rect = canvas.getBoundingClientRect();
+        const sx = event.clientX - rect.left;
+        const sy = event.clientY - rect.top;
+        const cam = camera();
+        const scale = worldScale();
+        state.destination = {
+          x: cam.x + (sx - width / 2) / scale,
+          y: cam.y - (sy - height / 2) / scale
+        };
+        togglePlacing();
+        if (state.arrived) {
+          state.arrived = false; state.paused = false; $("arrival").hidden = true; updatePauseButton();
+        }
+      });
+
+      const helpDialog = $("helpDialog");
+      $("helpButton").addEventListener("click", () => helpDialog.showModal());
+      $("closeHelp").addEventListener("click", () => helpDialog.close());
+      helpDialog.addEventListener("click", (event) => {
+        if (event.target === helpDialog) helpDialog.close();
+      });
+
+      window.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if (key === "escape" && state.placing) { togglePlacing(); return; }
+        if (helpDialog.open || event.target.matches("textarea, select, input:not([type='range'])")) return;
+        if (key === " " && event.target.matches("button")) return;
+        if (key === " ") event.preventDefault();
+        if (key === " " && !event.repeat) { togglePause(); return; }
+        if (key === "r" && !event.repeat) { resetRoute(false); return; }
+        keys.add(key);
+      });
+      window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+      window.addEventListener("blur", () => keys.clear());
+      document.addEventListener("visibilitychange", () => { lastFrame = performance.now(); keys.clear(); });
+      new ResizeObserver(resizeCanvas).observe(wrap);
+
+      window.SailLab = {
+        getState: () => JSON.parse(JSON.stringify(state)),
+        sailAerodynamics,
+        reset: () => resetRoute(false),
+        step: (seconds) => {
+          const steps = Math.min(120000, Math.ceil(seconds / STEP));
+          for (let i = 0; i < steps; i++) physicsStep(STEP);
+          updateUI();
+          draw();
+        },
+        setControls: ({ rudder, mainSheet, jibSheet }) => {
+          if (rudder !== undefined) { state.rudder = clamp(rudder, -35, 35); controls.rudder.value = String(state.rudder); }
+          if (mainSheet !== undefined) { state.mainSheet = clamp(mainSheet, 0, 85); controls.mainSheet.value = String(state.mainSheet); }
+          if (jibSheet !== undefined) { state.jibSheet = clamp(jibSheet, 0, 85); controls.jibSheet.value = String(state.jibSheet); }
+        },
+        setHeading: (degrees) => {
+          state.heading = degrees * DEG;
+          state.vx = 0; state.vy = 0; state.yawRate = 0;
+          state.apparent = apparentWind();
+          if (Math.abs(state.apparent.right) > 0.01) state.tackSide = Math.sign(state.apparent.right);
+          state.mainAngle = state.tackSide * state.mainSheet * DEG;
+          state.jibAngle = state.tackSide * state.jibSheet * DEG;
+        }
+      };
+
+      resizeCanvas();
+      resetRoute(false);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
