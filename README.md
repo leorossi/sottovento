@@ -12,8 +12,8 @@ Pick a boat, then sail to the orange buoy. The first buoy lies directly upwind, 
 
 | Boat | Sails | Character |
 | --- | --- | --- |
-| Deriva a due vele | Mainsail and jib | Heavier and more progressive |
-| Laser | Mainsail only | Lighter and quicker to turn |
+| Deriva a due vele | Mainsail and jib | Heavier, more stable, slower to react |
+| Laser | Mainsail only | Lighter and quicker to turn, planes off the wind, capsizes sooner |
 
 To change boat, reload the page.
 
@@ -48,6 +48,16 @@ A sheet only limits **how far the sail can open**, from 0° (fully in) to 85° (
 
 The label next to each sheet shows whether the sail is trimmed well (*In regola*), too tight (*Troppo cazzata*), too loose (*Troppo lasca*) or luffing (*Fileggia*).
 
+### Heel and capsizing
+
+Wind also pushes the sails sideways and heels the boat. The crew hikes out automatically, but in strong wind that is not enough. Watch the heel indicator (*Sbandamento*) at the top left:
+
+- **Orange, from 22°:** ease the sheet or head up towards the wind.
+- **Red, from 32°:** ease the sheet right away.
+- **Past 70°:** the boat capsizes. Choose *Raddrizza la barca* to right it and carry on with the sheets eased, or *Ricomincia* to restart.
+
+In strong wind the best trim is looser than usual. *In regola* already takes into account how much the crew can hold.
+
 ### 3D view
 
 Press **Vista 3D** to switch views. Drag to orbit, scroll to zoom and double-click to reset the camera.
@@ -68,7 +78,7 @@ Press **Vista 3D** to switch views. Drag to orbit, scroll to zoom and double-cli
 
 ## About the model
 
-The simulation covers apparent wind, sail lift and drag, hull and centreboard resistance, leeway and rudder response in two dimensions. Waves are visual only, and there is no current. It is a learning aid, not a substitute for time on the water.
+The simulation covers apparent wind, sail lift and drag, hull and centreboard resistance, leeway, heel, capsizing and rudder response. Waves are visual only, and there is no current. It is a learning aid, not a substitute for time on the water.
 
 ## Credits
 

@@ -209,6 +209,9 @@
     }
     .hud-value { margin-top: 3px; font-size: 14px; font-weight: 700; }
     .hud-sub { margin-top: 2px; font-size: 11px; opacity: 0.74; }
+    .hud-heel { display: inline-block; margin-top: 7px; padding: 3px 9px; border-radius: 20px; background: rgba(7, 36, 43, 0.6); font-size: 11px; font-weight: 650; text-shadow: none; }
+    .hud-heel.warn { background: #f6c177; color: #3d2a08; }
+    .hud-heel.bad { background: #e4572e; color: #fff; }
     .compass-hud {
       position: absolute;
       left: 16px;
@@ -301,6 +304,7 @@
       color: var(--teal);
       font-size: 24px;
     }
+    .arrival-symbol.warning { background: #fdeee3; color: #b5561f; font-weight: 700; }
     .arrival h2 { font-family: Georgia, serif; font-size: 27px; margin: 0 0 7px; }
     .arrival p { color: var(--muted); margin: 0 0 19px; }
     .arrival-stats { display: flex; justify-content: center; gap: 35px; margin-bottom: 22px; }
@@ -639,6 +643,7 @@
             <div class="hud-eyebrow">Vento reale · da</div>
             <div class="hud-value" id="hudWind">N · 0° &nbsp; 5,5 m/s</div>
             <div class="hud-sub">Bianca: apparente · azzurra: reale nella bussola</div>
+            <div class="hud-heel" id="heelGauge">Sbandamento 0°</div>
           </div>
           <div class="canvas-hud right">
             <div class="hud-eyebrow">Destinazione</div>
@@ -649,7 +654,7 @@
             <span class="legend-item"><span class="legend-line"></span>vento apparente</span>
             <span class="legend-item"><span class="legend-line orange"></span>rotta verso la boa</span>
           </div>
-          <div class="camera-hint" id="cameraHint" hidden>Trascina per ruotare · rotellina per zoom · <span id="heelValue">Sbandamento 0°</span></div>
+          <div class="camera-hint" id="cameraHint" hidden>Trascina per ruotare · rotellina per zoom</div>
           <div class="compass-hud" id="compassHud">
             <div class="compass-heading"><span>PRUA</span><strong id="compassHeading">045°</strong></div>
             <canvas id="hudCompass" width="132" height="132" aria-label="Bussola: prua arancione, vento reale azzurro, vento apparente bianco"></canvas>
@@ -660,6 +665,17 @@
             </div>
           </div>
           <div class="placing-hint" id="placingHint" hidden>Clicca sul mare per posizionare la boa · Esc per annullare</div>
+          <div class="arrival" id="capsize" role="alertdialog" aria-labelledby="capsizeTitle" aria-describedby="capsizeText" hidden>
+            <div class="arrival-card">
+              <div class="arrival-symbol warning">!</div>
+              <h2 id="capsizeTitle">Hai scuffiato</h2>
+              <p id="capsizeText">La spinta laterale delle vele ha superato il peso dell’equipaggio. Quando la barca sbanda troppo, lasca la scotta oppure orza: la vela si scarica e la barca si raddrizza.</p>
+              <div class="arrival-actions">
+                <button class="button" id="capsizeResetButton">Ricomincia</button>
+                <button class="button accent" id="rightButton">Raddrizza la barca</button>
+              </div>
+            </div>
+          </div>
           <div class="arrival" id="arrival" hidden>
             <div class="arrival-card">
               <div class="arrival-symbol">✓</div>
@@ -847,6 +863,8 @@
         <li><strong>Cazza</strong> avvicinando il valore a 0° quando risali il vento; <strong>lasca</strong> allontanandolo da 0° al traverso e in poppa.</li>
         <li>Osserva lo stato di ogni vela e la sua spinta propulsiva. La regolazione ottimale cambia con la velocità della barca.</li>
       </ul>
+      <h3>Sbandamento e scuffia</h3>
+      <p>Il vento spinge le vele anche di lato e fa sbandare la barca. L’equipaggio si sporge da solo per contrastarla, ma con vento forte non basta: se l’indicatore diventa arancione, lasca la scotta oppure orza. Con molto vento la regolazione giusta è più lasca, con la vela che lavora solo in parte. Oltre i 70° la barca scuffia: puoi raddrizzarla e ripartire.</p>
       <h3>Vista 3D</h3>
       <p>Usa il pulsante “Vista 3D” per osservare la barca da vicino. Trascina il mouse per ruotare la telecamera, usa la rotellina per lo zoom e fai doppio clic per ripristinare l’inquadratura. Le vele mostrano curvatura e fileggiamento; lo scafo si inclina in base alle forze laterali.</p>
       <h3>Comandi da tastiera</h3>
@@ -860,7 +878,7 @@
         <div><span>Pausa / ricomincia</span><span><kbd>Spazio</kbd> <kbd>R</kbd></span></div>
       </div>
       <div class="model-note">
-        <p><strong>Il modello.</strong> La fisica calcola vento apparente, portanza e resistenza delle vele, deriva dello scafo, inerzia ed efficacia del timone su un piano bidimensionale. È pensata per visualizzare i comportamenti fondamentali; correnti e onde non sono incluse.</p>
+        <p><strong>Il modello.</strong> La fisica calcola vento apparente, portanza e resistenza delle vele, deriva dello scafo, inerzia, sbandamento ed efficacia del timone. È pensata per visualizzare i comportamenti fondamentali; correnti e onde non sono incluse.</p>
       </div>
     </div>
   </dialog>
@@ -880,6 +898,7 @@
       const KNOTS = 1.943844;
       const STEP = 1 / 120;
       const GYBE_ANGLE = 30 * DEG;
+      const CAPSIZE_ANGLE = 70 * DEG;
       const TAU = Math.PI * 2;
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const mod = (value, divisor) => ((value % divisor) + divisor) % divisor;
@@ -913,16 +932,18 @@
           mainArea: 20, jibArea: 12, mass: 1600, inertia: 3200,
           forwardLinear: 28, forwardQuad: 22, lateralLinear: 150, lateralQuad: 1600, boardLift: 1600,
           rudderAuthority: 620, rudderDrag: 75, yawLinear: 3000, yawSpeed: 0, yawQuad: 1500,
-          heelFactor: 2200, mainPosition: -0.6, jibPosition: 1,
+          heelArm: 3.6, righting: 11500, vanishing: 74 * DEG, rollInertia: 6000, rollDamping: 26000,
+          hullSpeed: 3.3, waveDrag: 620, planing: 0, mainPosition: -0.6, jibPosition: 1,
           hullWidth: 1, hullHeight: 1, hullLength: 1, cockpitScale: 1, cockpitZ: 1.25,
           mastBaseY: 0.58, mastZ: -0.8, mastTop: 7.9, mainTop: 7.75,
           boomY: 1.42, boomLength: 3.85, sternZ: 2.8, rudderScale: 1, scale2D: 1
         },
         laser: {
           mainArea: 7.1, jibArea: 0, mass: 170, inertia: 450,
-          forwardLinear: 8, forwardQuad: 9, lateralLinear: 35, lateralQuad: 350, boardLift: 600,
+          forwardLinear: 5, forwardQuad: 7.5, lateralLinear: 35, lateralQuad: 350, boardLift: 600,
           rudderAuthority: 90, rudderDrag: 15, yawLinear: 25, yawSpeed: 125, yawQuad: 110,
-          heelFactor: 350, mainPosition: 0, jibPosition: 0,
+          heelArm: 2.7, righting: 1050, vanishing: 68 * DEG, rollInertia: 230, rollDamping: 1300,
+          hullSpeed: 2.4, waveDrag: 60, planing: 1, mainPosition: 0, jibPosition: 0,
           hullWidth: 0.85, hullHeight: 0.85, hullLength: 0.62, cockpitScale: 0.75, cockpitZ: 0.7,
           mastBaseY: 0.5, mastZ: -0.65, mastTop: 6.5, mainTop: 6.35,
           boomY: 1.25, boomLength: 3, sternZ: 1.85, rudderScale: 0.75, scale2D: 0.82
@@ -942,6 +963,7 @@
         apparent: { forward: -3.89, right: -3.89, speed: 5.5, relative: -45 },
         main: { drive: 0, forward: 0, right: 0, efficiency: 0, optimum: 18, alpha: 0 },
         jib: { drive: 0, forward: 0, right: 0, efficiency: 0, optimum: 18, alpha: 0 },
+        heel: 0, heelRate: 0, capsized: false, capsizeTime: 0,
         randomPhase: Math.random() * 20
       };
 
@@ -1021,18 +1043,45 @@
         };
       }
 
-      function optimalTrim(area, apparent, sailAngle) {
+      // Regolazione migliore tra quelle che l'equipaggio riesce a tenere in piedi: con vento forte
+      // conviene lasciar scaricare la vela invece di cercare la spinta massima.
+      function optimalTrim(boat, area, apparent, sailAngle) {
         const side = Math.abs(sailAngle) > 1 * DEG ? Math.sign(sailAngle) : state.tackSide;
-        let bestAngle = 0;
-        let bestDrive = -Infinity;
-        for (let degrees = 0; degrees <= 85; degrees += 2.5) {
-          const result = sailAerodynamics(side * degrees * DEG, area, 0, apparent);
-          if (result.drive > bestDrive) {
-            bestDrive = result.drive;
-            bestAngle = degrees;
-          }
+        const sideLimit = 0.78 * boat.righting / boat.heelArm * area / (boat.mainArea + boat.jibArea);
+        let best = { angle: 0, drive: 0, score: -Infinity };
+        for (let degrees = 0; degrees <= 85; degrees++) {
+          const { drive, right } = sailAerodynamics(side * degrees * DEG, area, 0, apparent);
+          const score = drive - 5 * Math.max(0, Math.abs(right) - sideLimit);
+          if (score > best.score) best = { angle: degrees, drive, score };
         }
-        return { angle: bestAngle, drive: Math.max(0, bestDrive) };
+        return { angle: best.angle, drive: Math.max(0, best.drive) };
+      }
+
+      // Momento raddrizzante di scafo ed equipaggio: sale subito, poi crolla verso l'angolo di scuffia.
+      function rightingMoment(boat, heel) {
+        return boat.righting * Math.tanh(heel / 0.2) * Math.max(-0.4, 1 - (heel / boat.vanishing) ** 2);
+      }
+
+      function updateHeel(boat, sideForce, dt) {
+        if (state.capsized) {
+          state.heel += (Math.sign(state.heel) * 88 * DEG - state.heel) * Math.min(1, 2.2 * dt);
+          state.heelRate = 0;
+          state.capsizeTime += dt;
+          if (state.capsizeTime > 2 && $("capsize").hidden) {
+            state.paused = true;
+            $("capsize").hidden = false;
+            $("rightButton").focus();
+            updatePauseButton();
+          }
+          return;
+        }
+        const moment = sideForce * boat.heelArm - rightingMoment(boat, state.heel) - boat.rollDamping * state.heelRate;
+        state.heelRate += moment / boat.rollInertia * dt;
+        state.heel += state.heelRate * dt;
+        if (Math.abs(state.heel) > CAPSIZE_ANGLE) {
+          state.capsized = true;
+          state.capsizeTime = 0;
+        }
       }
 
       // La scotta limita solo l'apertura: è il vento a portare la vela sottovento, fino a farla
@@ -1076,8 +1125,8 @@
         const jib = boat.jibArea > 0
           ? sailAerodynamics(state.jibAngle, boat.jibArea, boat.jibPosition, apparent)
           : { forward: 0, right: 0, moment: 0, drive: 0, alpha: 0 };
-        const mainOptimum = optimalTrim(boat.mainArea, apparent, state.mainAngle);
-        const jibOptimum = boat.jibArea > 0 ? optimalTrim(boat.jibArea, apparent, state.jibAngle) : { angle: 0, drive: 0 };
+        const mainOptimum = optimalTrim(boat, boat.mainArea, apparent, state.mainAngle);
+        const jibOptimum = boat.jibArea > 0 ? optimalTrim(boat, boat.jibArea, apparent, state.jibAngle) : { angle: 0, drive: 0 };
         state.apparent = apparent;
         state.main = {
           ...main,
@@ -1091,13 +1140,22 @@
         };
 
         const velocity = bodyVelocity();
-        const forwardResistance = -(boat.forwardLinear * velocity.forward + boat.forwardQuad * velocity.forward * Math.abs(velocity.forward));
+        // Più la barca sbanda, meno vento prende la vela; da scuffiata non spinge più.
+        const exposure = state.capsized ? 0 : Math.cos(state.heel) ** 2;
+        const sailForward = (main.forward + jib.forward) * exposure;
+        const sailRight = (main.right + jib.right) * exposure;
+        // Oltre la velocità critica lo scafo sale sulla propria onda: solo il Laser riesce a planare.
+        const wavePower = (velocity.forward / boat.hullSpeed) ** 4;
+        const waveResistance = boat.waveDrag * wavePower / (1 + boat.planing * wavePower) * Math.sign(velocity.forward);
+        const heelResistance = 1 + 1.1 * state.heel ** 2 + (state.capsized ? 14 : 0);
+        const forwardResistance = -heelResistance * (waveResistance + boat.forwardLinear * velocity.forward + boat.forwardQuad * velocity.forward * Math.abs(velocity.forward));
         // La portanza della deriva cresce con la velocità di avanzamento e limita lo scarroccio.
-        const boardLift = boat.boardLift * Math.abs(velocity.forward) * velocity.right;
+        const boardLift = boat.boardLift * Math.cos(state.heel) * Math.abs(velocity.forward) * velocity.right;
         const lateralResistance = -(boardLift + boat.lateralLinear * velocity.right + boat.lateralQuad * velocity.right * Math.abs(velocity.right));
         const rudderDrag = boat.rudderDrag * Math.abs(Math.sin(state.actualRudder)) * velocity.forward * Math.abs(velocity.forward);
-        const totalForward = main.forward + jib.forward + forwardResistance - rudderDrag;
-        const totalRight = main.right + jib.right + lateralResistance;
+        const totalForward = sailForward + forwardResistance - rudderDrag;
+        const totalRight = sailRight + lateralResistance;
+        updateHeel(boat, sailRight, dt);
         const f = forwardVector();
         const r = rightVector();
         const mass = boat.mass;
@@ -1108,7 +1166,11 @@
         // Sullo scafo leggero lo smorzamento cala con la velocità, come la forza del timone:
         // così la pala resta efficace anche quando la barca rallenta in virata.
         const yawDamping = -((boat.yawLinear + boat.yawSpeed * Math.abs(velocity.forward)) * state.yawRate + boat.yawQuad * state.yawRate * Math.abs(state.yawRate));
-        const moment = main.moment + jib.moment + rudderMoment + yawDamping;
+        // Molto sbandata, la barca tende a orzare da sola: la spinta delle vele è fuori dallo scafo.
+        const excessHeel = Math.sign(state.heel) * Math.max(0, Math.abs(state.heel) - 25 * DEG);
+        const heelMoment = -0.6 * sailForward * boat.heelArm * Math.sin(excessHeel);
+        const grip = state.capsized ? 0 : 1;
+        const moment = grip * ((main.moment + jib.moment) * exposure + rudderMoment + heelMoment) + yawDamping;
         state.yawRate += (moment / boat.inertia) * dt;
         state.yawRate = clamp(state.yawRate, -1.15, 1.15);
         state.heading = wrapAngle(state.heading + state.yawRate * dt);
@@ -1131,7 +1193,7 @@
 
         const buoyDistance = Math.hypot(state.x - state.destination.x, state.y - state.destination.y);
         if (buoyDistance > 18) state.arrivalArmed = true;
-        if (!state.arrived && state.arrivalArmed && buoyDistance < 9) {
+        if (!state.arrived && !state.capsized && state.arrivalArmed && buoyDistance < 9) {
           state.arrived = true;
           state.paused = true;
           $("arrivalTime").textContent = timeString(state.time);
@@ -1193,7 +1255,11 @@
         const mainTrim = state.mainSheet - state.main.optimum;
         const jibTrim = state.jibSheet - state.jib.optimum;
         let message;
-        if (windAngle < 30) {
+        if (state.capsized) {
+          message = "La barca è scuffiata: raddrizzala e riparti con le scotte lasche.";
+        } else if (Math.abs(state.heel) > 22 * DEG) {
+          message = "Stai sbandando troppo: lasca subito la scotta oppure orza un po’, altrimenti la barca scuffia.";
+        } else if (windAngle < 30) {
           message = speed < 0.5
             ? "Il vento arriva quasi da prua e le vele non riescono a spingere. Poggia fino a circa 45° dal vento, poi regola le scotte."
             : "Sei nella zona morta: stai perdendo velocità. Poggia finché il vento non arriva da un lato, a circa 45° dalla prua.";
@@ -1333,6 +1399,10 @@
         setText(ui.jibDrive, `${Math.round(state.jib.efficiency * 100)}%`);
         setText(ui.destinationDistance, `${Math.round(destination.distance)} m`);
         setText(ui.destinationBearing, `${pad(destination.bearing)}° ${compass(destination.bearing)}`);
+        const heelDegrees = Math.round(Math.abs(state.heel) * RAD);
+        setText($("heelGauge"), state.capsized ? "Scuffia!" : `Sbandamento ${heelDegrees}°${heelDegrees ? state.heel > 0 ? " a dritta" : " a sinistra" : ""}`);
+        const heelClass = `hud-heel${heelDegrees >= 32 ? " bad" : heelDegrees >= 22 ? " warn" : ""}`;
+        if ($("heelGauge").className !== heelClass) $("heelGauge").className = heelClass;
         updateCoach();
         setText($("compassHeading"), `${pad(heading)}°`);
         drawCompass();
@@ -1428,44 +1498,71 @@
         return mesh;
       }
 
-      function createHullGeometry() {
-        const sections = [
-          { z: -4, width: 0.04, deck: 0.38, bottom: 0.05 },
-          { z: -2.8, width: 0.82, deck: 0.55, bottom: -0.38 },
-          { z: -1, width: 1.22, deck: 0.6, bottom: -0.68 },
-          { z: 1.5, width: 1.12, deck: 0.54, bottom: -0.58 },
-          { z: 3, width: 0.82, deck: 0.43, bottom: -0.3 }
-        ];
-        const positions = [];
-        const point = (section, index) => {
-          const w = section.width;
-          return [
-            [-w, section.deck, section.z],
-            [-w * 0.45, section.bottom, section.z],
-            [w * 0.45, section.bottom, section.z],
-            [w, section.deck, section.z]
-          ][index];
+      // Sezioni di controllo dello scafo, da prua a poppa.
+      const HULL_SECTIONS = [
+        { z: -4, width: 0.03, deck: 0.44, bottom: 0.08 },
+        { z: -2.8, width: 0.72, deck: 0.55, bottom: -0.42 },
+        { z: -1, width: 1.18, deck: 0.58, bottom: -0.68 },
+        { z: 1.5, width: 1.14, deck: 0.54, bottom: -0.58 },
+        { z: 3, width: 0.86, deck: 0.47, bottom: -0.34 }
+      ];
+
+      function hullCurves() {
+        const curve = (pick) => new THREE.CatmullRomCurve3(HULL_SECTIONS.map(pick), false, "catmullrom", 0.5);
+        const shape = curve((section) => new THREE.Vector3(section.width, section.deck, section.bottom));
+        const along = curve((section) => new THREE.Vector3(0, 0, section.z));
+        return (t) => {
+          const { x: width, y: deck, z: bottom } = shape.getPoint(t);
+          return { width: Math.max(0.02, width), deck, bottom, z: along.getPoint(t).z };
         };
-        const triangle = (a, b, c) => positions.push(...a, ...b, ...c);
-        const quad = (a, b, c, d) => { triangle(a, b, c); triangle(a, c, d); };
-        for (let i = 0; i < sections.length - 1; i++) {
-          for (let side = 0; side < 4; side++) {
-            const nextSide = (side + 1) % 4;
-            quad(point(sections[i], side), point(sections[i + 1], side), point(sections[i + 1], nextSide), point(sections[i], nextSide));
+      }
+
+      function createHullGeometry() {
+        const sectionAt = hullCurves();
+        const lengthSteps = 40, girthSteps = 20, deckSteps = 6;
+        const positions = [], indices = [];
+        const grid = (rows, columns, pointAt) => {
+          const base = positions.length / 3;
+          for (let j = 0; j <= rows; j++) {
+            for (let i = 0; i <= columns; i++) {
+              positions.push(...pointAt(j / rows, i / columns));
+              if (j < rows && i < columns) {
+                const a = base + j * (columns + 1) + i;
+                indices.push(a, a + columns + 1, a + 1, a + 1, a + columns + 1, a + columns + 2);
+              }
+            }
           }
-        }
-        for (const sectionIndex of [0, sections.length - 1]) {
-          const section = sections[sectionIndex];
-          for (let side = 0; side < 4; side++) {
-            const next = (side + 1) % 4;
-            if (sectionIndex === 0) triangle([0, 0.1, section.z], point(section, next), point(section, side));
-            else triangle([0, 0.1, section.z], point(section, side), point(section, next));
-          }
-        }
+        };
+        const skin = (section, u) => {
+          const angle = u * Math.PI;
+          return [-section.width * Math.cos(angle), section.deck - (section.deck - section.bottom) * Math.pow(Math.sin(angle), 1.05), section.z];
+        };
+        grid(lengthSteps, girthSteps, (t, u) => skin(sectionAt(t), u));
+        // Coperta leggermente bombata, con vertici propri per tenere netto lo spigolo.
+        grid(lengthSteps, deckSteps, (t, u) => {
+          const section = sectionAt(t), across = 1 - 2 * u;
+          return [section.width * across, section.deck + 0.05 * Math.min(1, section.width) * (1 - across * across), section.z];
+        });
+        // Specchio di poppa.
+        const stern = sectionAt(1);
+        grid(1, girthSteps, (t, u) => {
+          const [x, y, z] = skin(stern, u);
+          return t === 0 ? [x, y, z] : [x, stern.deck, z];
+        });
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setIndex(indices);
         geometry.computeVertexNormals();
         return geometry;
+      }
+
+      // Bottazzo: un cordone scuro lungo il bordo della coperta.
+      function createHullRail(material) {
+        const sectionAt = hullCurves();
+        const points = [];
+        for (let i = 0; i <= 24; i++) { const e = sectionAt(1 - i / 24); points.push(new THREE.Vector3(-e.width, e.deck, e.z)); }
+        for (let i = 1; i <= 24; i++) { const e = sectionAt(i / 24); points.push(new THREE.Vector3(e.width, e.deck, e.z)); }
+        return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 120, 0.035, 6), material);
       }
 
       function createCurvedSail(color, segments = 14) {
@@ -1741,7 +1838,7 @@
 
       // Onda di prua: due baffi di schiuma che seguono il galleggiamento, più alti a prua.
       function createBowWave(uniforms) {
-        const waterline = [[-3.15, 0], [-2.8, 0.38], [-2, 0.58], [-1, 0.73], [0.3, 0.72], [1.5, 0.64], [2.7, 0.44]];
+        const waterline = [[-3.15, 0], [-2.8, 0.3], [-2, 0.62], [-1, 0.84], [0.3, 0.84], [1.5, 0.76], [2.7, 0.42]];
         const lengthSteps = 36, sideSteps = 6;
         const hullAt = (z) => {
           for (let i = 1; i < waterline.length; i++) {
@@ -1962,6 +2059,7 @@
         });
         const hull = new THREE.Mesh(createHullGeometry(), hullMaterial);
         hull.castShadow = true; hull.receiveShadow = true;
+        hull.add(createHullRail(darkMaterial));
         heelGroup.add(hull);
         const cockpit = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.15, 1.85), darkMaterial);
         cockpit.position.set(0, 0.62, 1.25);
@@ -2098,7 +2196,8 @@
         const lift = (bowWater + sternWater + waveAt(0, 0)) / 3;
         const pitch = Math.atan2(bowWater - sternWater, 2 * half) * 0.8;
         const roll = Math.atan2(waveAt(0, 0.9) - waveAt(0, -0.9), 1.8) * 0.5;
-        v.boat.position.set(state.x, lift, boatZ);
+        // Coricata, la barca galleggia sul fianco con la vela sull'acqua.
+        v.boat.position.set(state.x, lift - 0.3 * clamp((Math.abs(state.heel) - 0.8) / 0.7, 0, 1), boatZ);
         v.boat.rotation.y = -state.heading;
         v.hull.scale.set(model.hullWidth, model.hullHeight, model.hullLength);
         v.cockpit.scale.setScalar(model.cockpitScale);
@@ -2114,8 +2213,7 @@
         const mastBase = new THREE.Vector3(0, model.mastBaseY, model.mastZ);
         setCylinderBetween(v.mast, mastBase, new THREE.Vector3(0, model.mastTop, model.mastZ));
         setCylinderBetween(v.forestay, new THREE.Vector3(0, model.mastBaseY, -3.75 * model.hullLength), new THREE.Vector3(0, model.mastTop * 0.93, model.mastZ));
-        const heelTarget = clamp((state.main.right + state.jib.right) / model.heelFactor, -0.42, 0.42);
-        v.heel += (heelTarget - v.heel) * 0.06;
+        v.heel = state.heel;
         v.heelGroup.rotation.z = -v.heel + roll;
         v.heelGroup.rotation.x = pitch;
         const rudderWater = SEA_LEVEL + waveAt(-model.sternZ, 0);
@@ -2183,8 +2281,6 @@
           target.z + Math.cos(v.yaw) * horizontal
         );
         v.camera.lookAt(target);
-        const heelDegrees = Math.round(Math.abs(v.heel) * RAD);
-        setText($("heelValue"), `Sbandamento ${heelDegrees}°${heelDegrees ? v.heel >= 0 ? " dritta" : " sinistra" : ""}`);
         v.renderer.render(v.scene, v.camera);
       }
 
@@ -2557,8 +2653,19 @@
           }
           ctx.restore();
         };
+        const fallen = clamp((Math.abs(state.heel) - 32 * DEG) / (38 * DEG), 0, 1);
+        ctx.globalAlpha = 1 - fallen;
         if (activeBoat().jibArea > 0) drawSail(state.jibAngle, false);
         drawSail(state.mainAngle, true);
+        if (fallen > 0) {
+          ctx.globalAlpha = fallen;
+          const top = Math.sin(state.heel) * 40;
+          ctx.fillStyle = "#ffd166"; ctx.strokeStyle = "#604b27"; ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(top * 0.12, -4); ctx.lineTo(top, -4); ctx.lineTo(top * 0.16, 13); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#345c5b"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(top * 1.03, -4); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
         ctx.fillStyle = "#e57c4e";
         ctx.beginPath(); ctx.arc(0, -5, 1.5, 0, TAU); ctx.fill();
         ctx.restore();
@@ -2605,11 +2712,13 @@
         state.rudder = 0; state.actualRudder = 0;
         const initialApparent = apparentWind();
         state.tackSide = initialApparent.right >= 0 ? 1 : -1;
-        state.mainSheet = 18; state.jibSheet = 18;
+        // Con vento forte si parte con le vele già lasche.
+        state.mainSheet = state.baseWindSpeed > 7 ? 40 : 18; state.jibSheet = state.mainSheet;
         state.mainAngle = state.tackSide * state.mainSheet * DEG; state.jibAngle = state.tackSide * state.jibSheet * DEG;
         state.time = 0; state.maxSpeed = 0; state.arrived = false; state.arrivalArmed = true; state.paused = state.setupOpen;
         state.track = [{ x: 0, y: 0 }]; state.lastTrackX = 0; state.lastTrackY = 0;
         wake = [];
+        state.heel = 0; state.heelRate = 0; state.capsized = false; $("capsize").hidden = true;
         state.placing = false;
         controls.rudder.value = "0";
         controls.mainSheet.value = String(state.mainSheet);
@@ -2633,7 +2742,7 @@
       }
 
       function togglePause() {
-        if (state.arrived || state.setupOpen) return;
+        if (state.arrived || state.capsized || state.setupOpen) return;
         state.paused = !state.paused;
         updatePauseButton();
       }
@@ -2705,6 +2814,19 @@
       $("continueButton").addEventListener("click", () => {
         // Il prossimo arrivo conta solo dopo essersi allontanati dalla boa.
         state.arrived = false; state.arrivalArmed = false; state.paused = false; $("arrival").hidden = true; updatePauseButton();
+      });
+      $("capsizeResetButton").addEventListener("click", () => resetRoute(false));
+      $("rightButton").addEventListener("click", () => {
+        state.capsized = false; state.heel = 0; state.heelRate = 0;
+        state.vx = 0; state.vy = 0; state.yawRate = 0;
+        state.rudder = 0; state.actualRudder = 0; controls.rudder.value = "0";
+        // Si riparte con le scotte in bando, altrimenti la barca scuffierebbe di nuovo.
+        state.mainSheet = 85; state.jibSheet = 85;
+        controls.mainSheet.value = "85"; controls.jibSheet.value = "85";
+        $("capsize").hidden = true;
+        state.paused = false;
+        updatePauseButton();
+        (state.view3D ? $("sea3d") : canvas).focus();
       });
       $("speedButton").addEventListener("click", () => {
         const speeds = [1, 2, 4];
@@ -2836,6 +2958,7 @@
         setHeading: (degrees) => {
           state.heading = degrees * DEG;
           state.vx = 0; state.vy = 0; state.yawRate = 0;
+          state.heel = 0; state.heelRate = 0; state.capsized = false; $("capsize").hidden = true;
           state.apparent = apparentWind();
           if (Math.abs(state.apparent.right) > 0.01) state.tackSide = Math.sign(state.apparent.right);
           state.mainAngle = state.tackSide * state.mainSheet * DEG;
