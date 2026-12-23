@@ -62,6 +62,8 @@ In strong wind the best trim is looser than usual. *In regola* already takes int
 
 Press **Vista 3D** to switch views. Drag to orbit, scroll to zoom and double-click to reset the camera.
 
+In both views a pink line marks the whole path you have sailed since the last restart.
+
 ### Wind and buoys
 
 - **Direzione / Intensità:** set where the wind comes from and how strong it is.

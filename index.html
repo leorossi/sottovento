@@ -247,6 +247,7 @@
     .legend-item { display: flex; align-items: center; gap: 5px; }
     .legend-line { width: 19px; height: 2px; background: #ffffff; }
     .legend-line.orange { background: #f6aa73; border-top: 1px dashed #f6aa73; height: 0; }
+    .legend-line.track { background: #ff5c9e; height: 3px; border-radius: 2px; }
     .camera-hint {
       position: absolute;
       left: 50%;
@@ -653,6 +654,7 @@
           <div class="canvas-legend" id="canvasLegend">
             <span class="legend-item"><span class="legend-line"></span>vento apparente</span>
             <span class="legend-item"><span class="legend-line orange"></span>rotta verso la boa</span>
+            <span class="legend-item"><span class="legend-line track"></span>percorso fatto</span>
           </div>
           <div class="camera-hint" id="cameraHint" hidden>Trascina per ruotare · rotellina per zoom</div>
           <div class="compass-hud" id="compassHud">
@@ -1186,7 +1188,6 @@
         state.maxSpeed = Math.max(state.maxSpeed, speed);
         if (Math.hypot(state.x - state.lastTrackX, state.y - state.lastTrackY) > 1.8) {
           state.track.push({ x: state.x, y: state.y });
-          if (state.track.length > 450) state.track.shift();
           state.lastTrackX = state.x;
           state.lastTrackY = state.y;
         }
@@ -1247,6 +1248,26 @@
         if (element.className !== className) element.className = className;
       }
 
+      // Piantata nel vento la barca arretra e il timone lavora al contrario: con la pala a dritta
+      // la prua va a sinistra. Il lato consigliato allontana la prua dal vento.
+      function backingAdvice(windAngle) {
+        const boat = activeBoat();
+        const forward = bodyVelocity().forward;
+        if (forward > -0.1 || windAngle > 60) return null;
+        const chosen = windAngle < 15 && Math.abs(state.rudder) > 10;
+        const side = chosen ? Math.sign(state.rudder) : -state.tackSide;
+        // Raddrizzato il timone, la prua continua a girare per inerzia: il Laser molto più della deriva.
+        const coasting = boat.inertia / (boat.yawLinear + boat.yawSpeed * Math.abs(forward));
+        const finalAngle = side * (relativeTrueWind() - state.yawRate * coasting) * RAD;
+        const single = boat.jibArea === 0;
+        if (finalAngle >= 45) {
+          // Con vento forte si riparte più laschi, altrimenti il Laser sbanda e si pianta di nuovo.
+          const trim = state.baseWindSpeed > 11 ? 35 : state.baseWindSpeed > 8 ? 30 : 18;
+          return `Ci sei: raddrizza il timone (↑) e cazza ${single ? "la scotta" : "le scotte"} a circa ${trim}°. La barca smetterà di arretrare e ripartirà in avanti.`;
+        }
+        return `La barca arretra e il timone funziona al contrario. Lasca ${single ? "la scotta" : "le scotte"} a circa 60° e tieni il timone tutto a ${side > 0 ? "dritta (→): la prua girerà a sinistra" : "sinistra (←): la prua girerà a dritta"}. Serve un po’ di pazienza.`;
+      }
+
       function updateCoach() {
         const windAngle = Math.abs(relativeTrueWind()) * RAD;
         const speed = Math.hypot(state.vx, state.vy);
@@ -1254,11 +1275,14 @@
         const destinationWindAngle = Math.abs(wrapAngle(destination.bearing * DEG - state.windDirection * DEG)) * RAD;
         const mainTrim = state.mainSheet - state.main.optimum;
         const jibTrim = state.jibSheet - state.jib.optimum;
+        const backing = backingAdvice(windAngle);
         let message;
         if (state.capsized) {
           message = "La barca è scuffiata: raddrizzala e riparti con le scotte lasche.";
         } else if (Math.abs(state.heel) > 22 * DEG) {
           message = "Stai sbandando troppo: lasca subito la scotta oppure orza un po’, altrimenti la barca scuffia.";
+        } else if (backing) {
+          message = backing;
         } else if (windAngle < 30) {
           message = speed < 0.5
             ? "Il vento arriva quasi da prua e le vele non riescono a spingere. Poggia fino a circa 45° dal vento, poi regola le scotte."
@@ -1671,6 +1695,10 @@
 
       function createWater(uniforms) {
         const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0, transparent: true });
+        // Segna i pixel in cui si vede l'acqua: il percorso si disegna solo lì (vedi createTrack).
+        material.stencilWrite = true;
+        material.stencilRef = 1;
+        material.stencilZPass = THREE.ReplaceStencilOp;
         material.onBeforeCompile = (shader) => {
           Object.assign(shader.uniforms, uniforms);
           shader.vertexShader = shader.vertexShader
@@ -1834,6 +1862,79 @@
         mesh.geometry.attributes.position.needsUpdate = true;
         mesh.geometry.attributes.trail.needsUpdate = true;
         mesh.geometry.setDrawRange(0, Math.max(0, rows - 1) * (WAKE_COLUMNS - 1) * 6);
+      }
+
+      // Percorso fatto: una linea sull'acqua, larga uguale sullo schermo da ogni angolatura.
+      // Ignora la profondità, così le onde non la coprono; lo stencil la tiene dietro barca e boa.
+      function createTrack(uniforms) {
+        const material = new THREE.ShaderMaterial({
+          transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+          // Incrementando, ogni pixel si colora una volta sola: niente macchie dove i tratti si sovrappongono.
+          stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.IncrementStencilOp,
+          uniforms: { ...uniforms, uView: { value: new THREE.Vector2(1, 1) }, uCenter: { value: new THREE.Vector2() } },
+          vertexShader: `attribute vec2 trackStart; attribute vec2 trackEnd; uniform vec2 uView; uniform vec2 uCenter; ${WAVE_GLSL}
+            vec4 onWater(vec2 p) {
+              float lift = waveHeight(p) * (1.0 - smoothstep(90.0, 220.0, length(p - uCenter)));
+              return viewMatrix * vec4(p.x, ${SEA_LEVEL.toFixed(3)} + lift, p.y, 1.0);
+            }
+            void main() {
+              vec4 a = onWater(trackStart), b = onWater(trackEnd);
+              const float NEAR = -0.2;
+              if (a.z > NEAR && b.z > NEAR) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); return; }
+              if (a.z > NEAR) a = mix(a, b, (a.z - NEAR) / (a.z - b.z));
+              else if (b.z > NEAR) b = mix(b, a, (b.z - NEAR) / (b.z - a.z));
+              vec4 clipA = projectionMatrix * a, clipB = projectionMatrix * b;
+              vec2 along = (clipB.xy / clipB.w - clipA.xy / clipA.w) * uView;
+              along = length(along) > 0.0001 ? normalize(along) : vec2(1.0, 0.0);
+              vec4 clip = position.x < 0.0 ? clipA : clipB;
+              float halfWidth = 0.5 * clamp(120.0 / clip.w, 2.5, 5.0);
+              vec2 offset = (along * position.x + vec2(-along.y, along.x) * position.y) * halfWidth;
+              clip.xy += offset * 2.0 / uView * clip.w;
+              gl_Position = clip;
+            }`,
+          fragmentShader: "void main() { gl_FragColor = vec4(1.0, 0.36, 0.62, 0.9); }"
+        });
+        const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 4;
+        mesh.userData = { source: null, written: 0, capacity: 0 };
+        return mesh;
+      }
+
+      function growTrack(mesh, capacity) {
+        const geometry = new THREE.InstancedBufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+        geometry.setIndex([0, 1, 2, 0, 2, 3]);
+        // Ogni tratto va da un punto al successivo: i due attributi leggono lo stesso buffer, sfasati di un punto.
+        const points = new THREE.InstancedInterleavedBuffer(new Float32Array(capacity * 2), 2);
+        points.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute("trackStart", new THREE.InterleavedBufferAttribute(points, 2, 0));
+        geometry.setAttribute("trackEnd", new THREE.InterleavedBufferAttribute(points, 2, 2));
+        mesh.geometry.dispose();
+        mesh.geometry = geometry;
+        Object.assign(mesh.userData, { points, capacity, written: 0 });
+      }
+
+      function updateTrack3D(mesh, center) {
+        const data = mesh.userData;
+        const count = state.track.length;
+        if (count + 1 > data.capacity) growTrack(mesh, Math.max(1024, (count + 1) * 2));
+        if (data.source !== state.track) { data.source = state.track; data.written = 0; }
+        // Si caricano solo i punti nuovi, più la posizione attuale della barca in coda.
+        const first = data.written;
+        for (let i = first; i < count; i++) {
+          data.points.array[i * 2] = state.track[i].x;
+          data.points.array[i * 2 + 1] = -state.track[i].y;
+        }
+        data.points.array[count * 2] = state.x;
+        data.points.array[count * 2 + 1] = -state.y;
+        data.points.updateRange.offset = first * 2;
+        data.points.updateRange.count = (count + 1 - first) * 2;
+        data.points.needsUpdate = true;
+        data.written = count;
+        mesh.geometry.instanceCount = count;
+        mesh.material.uniforms.uView.value.set(width, height);
+        mesh.material.uniforms.uCenter.value.set(center.x, center.z);
       }
 
       // Onda di prua: due baffi di schiuma che seguono il galleggiamento, più alti a prua.
@@ -2009,7 +2110,7 @@
 
       function init3D() {
         if (view3D) return;
-        const renderer = new THREE.WebGLRenderer({ canvas: $("sea3d"), antialias: true, powerPreference: "high-performance" });
+        const renderer = new THREE.WebGLRenderer({ canvas: $("sea3d"), antialias: true, stencil: true, powerPreference: "high-performance" });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -2119,10 +2220,7 @@
 
         const route = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: 0xf6aa73, dashSize: 1.2, gapSize: 0.8, transparent: true, opacity: 0.65 }));
         scene.add(route);
-        const trackGeometry = new THREE.BufferGeometry();
-        trackGeometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(450 * 3), 3));
-        trackGeometry.setDrawRange(0, 0);
-        const track = new THREE.Line(trackGeometry, new THREE.LineBasicMaterial({ color: 0xc3e8e0, transparent: true, opacity: 0.4 }));
+        const track = createTrack(seaUniforms);
         scene.add(track);
         const apparentArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 6, 0xffffff, 1.3, 0.65);
         scene.add(apparentArrow);
@@ -2257,10 +2355,7 @@
           new THREE.Vector3(state.destination.x, SEA_LEVEL + sea.amplitude + 0.08, -state.destination.y)
         ]);
         v.route.computeLineDistances();
-        const trackPositions = v.track.geometry.attributes.position;
-        state.track.forEach((point, index) => trackPositions.setXYZ(index, point.x, SEA_LEVEL + 0.06 + waveHeight(point.x, -point.y), -point.y));
-        trackPositions.needsUpdate = true;
-        v.track.geometry.setDrawRange(0, state.track.length);
+        updateTrack3D(v.track, v.water.position);
 
         if (state.apparent.speed > 0.15) {
           v.apparentArrow.visible = true;
@@ -2526,16 +2621,27 @@
         ctx.stroke();
         ctx.restore();
 
-        if (state.track.length > 1) {
-          ctx.strokeStyle = "rgba(195, 232, 224, 0.28)";
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          state.track.forEach((point, index) => {
-            const p = screenPoint(point.x, point.y);
-            if (index === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-          });
-          ctx.stroke();
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 92, 158, 0.9)";
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        // Il percorso può essere molto lungo: si tracciano solo i tratti vicini allo schermo.
+        const near = (p) => p.x > -20 && p.x < width + 20 && p.y > -20 && p.y < height + 20;
+        let previous = null, drawing = false;
+        for (let i = 0; i <= state.track.length; i++) {
+          const p = i < state.track.length ? screenPoint(state.track[i].x, state.track[i].y) : boat;
+          if (previous && (near(previous) || near(p))) {
+            if (!drawing) ctx.moveTo(previous.x, previous.y);
+            ctx.lineTo(p.x, p.y);
+            drawing = true;
+          } else {
+            drawing = false;
+          }
+          previous = p;
         }
+        ctx.stroke();
+        ctx.restore();
       }
 
       function drawBuoy() {
