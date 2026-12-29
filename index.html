@@ -87,36 +87,6 @@
     .setup-footer span { color: var(--muted); font-size: 10px; }
     .setup-footer .button { min-height: 46px; padding-inline: 20px; }
 
-    .page-header {
-      max-width: 1460px;
-      margin: 0 auto;
-      padding: 26px 28px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-    }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .brand-mark {
-      width: 48px;
-      height: 48px;
-      border-radius: 15px;
-      background: var(--ink);
-      display: grid;
-      place-items: center;
-      flex: 0 0 auto;
-    }
-    .brand h1 {
-      margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
-      font-size: 30px;
-      font-weight: 500;
-      letter-spacing: -0.5px;
-      line-height: 1.1;
-    }
-    .brand p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
-    .header-actions { display: flex; gap: 9px; }
-
     .button {
       border: 1px solid var(--line);
       background: var(--card);
@@ -140,29 +110,6 @@
     .button.active { background: var(--orange-soft); border-color: var(--orange); color: #9a4b27; }
     .button svg { width: 16px; height: 16px; flex: 0 0 auto; }
 
-    main { max-width: 1460px; margin: 0 auto; padding: 0 28px 36px; }
-    .game-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 348px;
-      gap: 20px;
-      align-items: start;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid rgba(27, 73, 76, 0.09);
-      border-radius: 18px;
-      box-shadow: var(--shadow);
-    }
-    .simulator-card { overflow: hidden; min-width: 0; }
-    .sim-topbar {
-      min-height: 65px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px 12px 20px;
-    }
-    .sailing-state { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -176,14 +123,13 @@
     }
     .badge.warning { background: var(--orange-soft); color: var(--warn); }
     .tack-label { font-size: 12px; color: var(--muted); white-space: nowrap; }
-    .sim-actions { display: flex; gap: 7px; }
     .icon-button { width: 39px; padding: 0; }
     .speed-button { min-width: 51px; padding-inline: 10px; font-variant-numeric: tabular-nums; }
 
+    /* Il mare riempie la finestra; tutto il resto galleggia sopra come HUD. */
     .canvas-wrap {
-      position: relative;
-      height: clamp(410px, 55vh, 650px);
-      min-height: 390px;
+      position: fixed;
+      inset: 0;
       background: var(--sea);
       overflow: hidden;
     }
@@ -191,39 +137,63 @@
     #sea3d { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
     #sea3d.dragging { cursor: grabbing; }
     #sea.placing { cursor: crosshair; }
-    .canvas-hud {
+    .hud {
       position: absolute;
-      top: 16px;
+      inset: 0;
+      padding: 12px;
+      display: grid;
+      grid-template: auto minmax(0, 1fr) auto auto / 1fr auto 1fr;
+      grid-template-areas:
+        "brand instruments actions"
+        "wind  notice      destination"
+        "compass dock      ."
+        "coach coach       coach";
+      gap: 10px;
       pointer-events: none;
-      color: white;
-      text-shadow: 0 1px 5px rgba(0, 20, 25, 0.35);
     }
-    .canvas-hud.left { left: 18px; }
-    .canvas-hud.right { right: 18px; text-align: right; }
-    .hud-eyebrow {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      opacity: 0.7;
-      font-weight: 700;
+    .hud-panel {
+      --card: rgba(255, 255, 255, 0.1);
+      --ink: #f3f8f5;
+      --muted: rgba(226, 240, 238, 0.74);
+      --line: rgba(255, 255, 255, 0.17);
+      --teal: #62d0bf;
+      --teal-soft: rgba(98, 208, 191, 0.2);
+      --orange-soft: rgba(246, 170, 115, 0.22);
+      --good: #8ae6d3;
+      --warn: #ffc48d;
+      --bad: #ffa595;
+      color: var(--ink);
+      background: rgba(7, 36, 43, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      backdrop-filter: blur(6px);
+      pointer-events: auto;
     }
-    .hud-value { margin-top: 3px; font-size: 14px; font-weight: 700; }
-    .hud-sub { margin-top: 2px; font-size: 11px; opacity: 0.74; }
-    .hud-heel { display: inline-block; margin-top: 7px; padding: 3px 9px; border-radius: 20px; background: rgba(7, 36, 43, 0.6); font-size: 11px; font-weight: 650; text-shadow: none; }
+    .hud-panel .button:hover { background: rgba(255, 255, 255, 0.2); border-color: rgba(255, 255, 255, 0.35); }
+    .hud-panel .button.active { color: #ffd0ad; }
+    .hud-actions .button { white-space: nowrap; }
+    .hud-brand { grid-area: brand; justify-self: start; align-self: start; padding: 9px 13px; }
+    .hud-brand h1 { margin: 0 0 5px; font-family: Georgia, "Times New Roman", serif; font-size: 19px; font-weight: 500; line-height: 1.1; }
+    .sailing-state { display: flex; align-items: center; gap: 8px; }
+    .hud-actions { grid-area: actions; justify-self: end; align-self: start; display: flex; gap: 6px; padding: 7px; }
+    .hud-notice { grid-area: notice; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+    .hud-wind { grid-area: wind; width: 264px; }
+    .hud-destination { grid-area: destination; justify-self: end; width: 226px; }
+    .hud-wind, .hud-destination { align-self: start; max-height: 100%; overflow: auto; }
+    .hud-fold summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; cursor: pointer; list-style: none; border-radius: 14px; }
+    .hud-fold summary::-webkit-details-marker { display: none; }
+    .hud-fold summary:focus-visible { outline: 3px solid rgba(229, 124, 78, 0.6); outline-offset: -3px; }
+    .hud-fold summary::after { content: ""; flex: 0 0 auto; width: 7px; height: 7px; margin-top: -4px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .hud-fold[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+    .fold-body { padding: 4px 13px 13px; }
+    .hud-eyebrow { display: block; font-size: 10px; color: var(--muted); font-weight: 650; }
+    .hud-value { display: block; margin-top: 1px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .hud-destination .hud-value { display: inline; margin-right: 7px; }
+    .hud-sub { color: var(--muted); font-size: 11px; }
+    .hud-heel { display: inline-block; padding: 4px 11px; color: white; border-radius: 20px; background: rgba(7, 36, 43, 0.6); font-size: 11px; font-weight: 650; text-shadow: none; }
     .hud-heel.warn { background: #f6c177; color: #3d2a08; }
     .hud-heel.bad { background: #e4572e; color: #fff; }
-    .compass-hud {
-      position: absolute;
-      left: 16px;
-      bottom: 16px;
-      width: 150px;
-      padding: 9px 9px 8px;
-      border-radius: 16px;
-      background: rgba(7, 36, 43, 0.78);
-      color: white;
-      pointer-events: none;
-      backdrop-filter: blur(4px);
-    }
+    .compass-hud { grid-area: compass; justify-self: start; align-self: end; width: 150px; padding: 8px; pointer-events: none; }
     .compass-heading { display: flex; justify-content: space-between; align-items: center; padding: 0 3px; font-size: 9px; letter-spacing: 1px; opacity: 0.8; }
     .compass-heading strong { font-size: 12px; letter-spacing: 0; }
     #hudCompass { display: block; width: 132px; height: 132px; }
@@ -234,48 +204,27 @@
     .compass-dot.true { background: #6fb7ff; }
     .compass-dot.apparent { background: white; }
     .canvas-legend {
-      position: absolute;
-      left: 184px;
-      bottom: 18px;
       display: flex;
       align-items: center;
       gap: 14px;
-      color: rgba(255,255,255,0.7);
+      color: rgba(255,255,255,0.8);
       font-size: 10px;
-      pointer-events: none;
     }
     .legend-item { display: flex; align-items: center; gap: 5px; }
     .legend-line { width: 19px; height: 2px; background: #ffffff; }
     .legend-line.orange { background: #f6aa73; border-top: 1px dashed #f6aa73; height: 0; }
     .legend-line.track { background: #ff5c9e; height: 3px; border-radius: 2px; }
-    .camera-hint {
-      position: absolute;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%);
+    .camera-hint, .placing-hint {
       border-radius: 30px;
-      padding: 8px 14px;
+      padding: 7px 14px;
       background: rgba(7, 36, 43, 0.76);
-      color: rgba(255,255,255,0.9);
-      font-size: 11px;
-      pointer-events: none;
-      white-space: normal;
-      text-align: center;
-      max-width: calc(100% - 24px);
-    }
-    .placing-hint {
-      position: absolute;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%);
-      border-radius: 30px;
-      padding: 8px 14px;
-      background: rgba(7, 36, 43, 0.88);
       color: white;
-      font-size: 12px;
-      pointer-events: none;
-      white-space: nowrap;
+      font-size: 11px;
+      text-align: center;
     }
+    .placing-hint { font-size: 12px; background: rgba(7, 36, 43, 0.9); }
+    body:not(.setup-open) .camera-hint { animation: hint-fade 1s 7s forwards; }
+    @keyframes hint-fade { to { opacity: 0; visibility: hidden; } }
 
     .arrival {
       position: absolute;
@@ -313,25 +262,16 @@
     .arrival-stats span { color: var(--muted); font-size: 11px; }
     .arrival-actions { display: flex; gap: 8px; justify-content: center; }
 
-    .instruments {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      border-bottom: 1px solid var(--line);
-    }
-    .instrument { padding: 15px 18px; border-right: 1px solid var(--line); }
-    .instrument:last-child { border-right: 0; }
-    .instrument-label { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
-    .instrument-value { font-size: 20px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .instruments { grid-area: instruments; align-self: start; justify-self: center; display: grid; grid-template-columns: repeat(4, auto); }
+    .instrument { min-width: 118px; padding: 8px 14px; border-right: 1px solid var(--line); }
+    .instrument:last-child { min-width: 80px; border-right: 0; }
+    .instrument-label { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .instrument-value { font-size: 19px; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .instrument-value small { font-size: 11px; color: var(--muted); font-weight: 500; }
-    .instrument-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .instrument-sub { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
-    .coach {
-      display: flex;
-      gap: 12px;
-      align-items: flex-start;
-      padding: 15px 20px 13px;
-      background: #f8faf5;
-    }
+    .coach { grid-area: coach; display: flex; gap: 12px; align-items: center; padding: 9px 14px; }
+    .coach-text { flex: 1; min-width: 0; }
     .coach-icon {
       flex: 0 0 auto;
       width: 28px;
@@ -346,13 +286,8 @@
       font-weight: bold;
     }
     .coach strong { display: block; font-size: 12px; margin-bottom: 2px; }
-    .coach p { margin: 0; color: #587278; font-size: 12px; }
-    .shortcuts {
-      padding: 0 20px 14px 60px;
-      color: #829295;
-      font-size: 10px;
-      background: #f8faf5;
-    }
+    .coach p { margin: 0; color: var(--muted); font-size: 12px; }
+    .shortcuts { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
     kbd {
       border: 1px solid #d7dfda;
       border-bottom-width: 2px;
@@ -364,23 +299,13 @@
       color: #5e7579;
     }
 
-    .controls-column { display: flex; flex-direction: column; gap: 14px; }
-    .control-card { padding: 19px 20px; }
-    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 17px; }
-    .card-heading h2 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 9px; }
-    .step-number {
-      width: 23px;
-      height: 23px;
-      display: inline-grid;
-      place-items: center;
-      background: var(--teal-soft);
-      color: var(--teal);
-      border-radius: 7px;
-      font-size: 11px;
-    }
-    .mini-value { color: var(--muted); font-size: 10px; }
-    .control + .control { margin-top: 17px; }
-    .control-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .hud-panel kbd { color: var(--ink); background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }
+
+    .dock { grid-area: dock; grid-column: 1 / -1; align-self: end; justify-self: center; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: min(780px, calc(100vw - 350px)); }
+    .dock-control { padding: 10px 15px; min-width: 0; }
+    .dock-control + .dock-control { border-left: 1px solid var(--line); }
+    .control + .control { margin-top: 12px; }
+    .control-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
     .control-label label, .control-label .label { font-size: 12px; font-weight: 650; }
     .control-output { font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
     .control-output small { color: var(--muted); font-weight: 500; }
@@ -394,7 +319,7 @@
       margin: 7px 0;
       appearance: none;
       border-radius: 10px;
-      background: #dfe8e3;
+      background: rgba(255, 255, 255, 0.28);
       cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
@@ -402,7 +327,7 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: var(--card);
+      background: #fffdf8;
       border: 5px solid var(--teal);
       box-shadow: 0 1px 4px rgba(20,60,60,0.2);
     }
@@ -410,21 +335,21 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--card);
+      background: #fffdf8;
       border: 5px solid var(--teal);
       box-shadow: 0 1px 4px rgba(20,60,60,0.2);
     }
     input[type="range"].rudder::-webkit-slider-thumb { border-color: var(--orange); }
     input[type="range"].rudder::-moz-range-thumb { border-color: var(--orange); }
-    .range-labels { display: flex; justify-content: space-between; color: #879699; font-size: 9px; margin-top: 2px; }
-    .wind-actions { display: flex; gap: 8px; margin-top: 17px; }
+    .range-labels { display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-size: 9px; margin-top: 2px; }
+    .wind-actions { display: flex; gap: 8px; margin-top: 12px; }
     .wind-actions .button { flex: 1; }
     .switch-button { justify-content: space-between; }
     .switch {
       width: 27px;
       height: 16px;
       border-radius: 20px;
-      background: #cbd7d2;
+      background: rgba(255, 255, 255, 0.3);
       padding: 3px;
       transition: background 150ms;
     }
@@ -441,40 +366,20 @@
     .active .switch::after { transform: translateX(11px); }
     .actual-wind { margin-top: 10px; color: var(--muted); font-size: 10px; text-align: center; min-height: 14px; }
 
-    .rudder-header { display: flex; justify-content: space-between; align-items: center; }
     .text-button { border: 0; background: none; padding: 2px; color: var(--teal); font-size: 10px; font-weight: 700; }
-    .sail-control {
-      margin-top: 16px;
-      padding: 12px;
-      background: #f7f8f3;
-      border-radius: 12px;
-    }
-    .sail-control .control-label { margin-bottom: 3px; }
-    .trim-status { font-size: 9px; padding: 3px 7px; border-radius: 20px; background: #e7eeea; color: var(--muted); white-space: nowrap; }
+    .trim-status { font-size: 9px; padding: 3px 7px; border-radius: 20px; background: rgba(255, 255, 255, 0.12); color: var(--muted); white-space: nowrap; }
     .trim-status.good { color: var(--good); background: var(--teal-soft); }
     .trim-status.warn { color: var(--warn); background: var(--orange-soft); }
-    .trim-status.bad { color: var(--bad); background: #f9e8e3; }
-    .sail-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 9px; color: var(--muted); }
-    .auto-note { margin: 13px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
-
-    .destination-data { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
-    .destination-data > div { background: #f7f8f3; border-radius: 10px; padding: 10px 11px; }
-    .destination-data span { display: block; color: var(--muted); font-size: 9px; margin-bottom: 2px; }
-    .destination-data strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .trim-status.bad { color: var(--bad); background: rgba(255, 130, 110, 0.22); }
+    .sail-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 9px; color: var(--muted); }
+    .sail-meta { align-items: center; }
+    .telltales { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .telltales svg { width: 34px; height: 16px; flex: 0 0 auto; border-radius: 4px; background: rgba(255, 255, 255, 0.88); }
+    .telltales path { fill: none; stroke-width: 1.8; stroke-linecap: round; }
+    .drive { white-space: nowrap; }
     .destination-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .destination-actions .button { padding-inline: 8px; font-size: 11px; }
 
-    .learning-notes {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-      margin-top: 25px;
-      padding: 4px 3px 0;
-    }
-    .learning-note { display: flex; gap: 12px; }
-    .note-number { font-family: Georgia, serif; color: var(--orange); font-size: 25px; line-height: 1; }
-    .learning-note h3 { margin: 0 0 4px; font-size: 12px; }
-    .learning-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
 
     dialog {
       border: 0;
@@ -498,10 +403,23 @@
     .key-grid div { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
     .model-note { background: #f3f6f1; border-radius: 10px; padding: 11px 13px; margin-top: 18px; }
 
-    @media (max-width: 1100px) {
-      .game-layout { grid-template-columns: 1fr; }
-      .controls-column { display: grid; grid-template-columns: repeat(3, 1fr); align-items: start; }
-      .canvas-wrap { height: 540px; }
+    @media (max-width: 1360px) { .shortcuts { display: none; } }
+    @media (max-width: 1279px) {
+      .hud {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-areas:
+          "brand actions"
+          "instruments instruments"
+          "wind destination"
+          "notice compass"
+          "dock dock"
+          "coach coach";
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+      }
+      .hud-wind { grid-row: 3 / 5; }
+      .compass-hud { justify-self: end; }
+      .hud-notice { justify-self: start; align-self: end; align-items: flex-start; }
+      .dock { justify-self: center; width: min(780px, 100%); }
     }
     @media (max-width: 760px) {
       .setup-card { padding: 24px; }
@@ -513,40 +431,77 @@
       .boat-option h3 { margin-top: 5px; }
       .boat-tags { margin-top: 7px; }
       .setup-footer { align-items: stretch; flex-direction: column; }
-      .page-header { padding: 18px 16px 15px; }
-      .brand h1 { font-size: 26px; }
-      .brand p { display: none; }
-      .brand-mark { width: 41px; height: 41px; }
-      .header-actions .button span { display: none; }
-      main { padding: 0 12px 28px; }
-      .controls-column { grid-template-columns: 1fr; }
-      .canvas-wrap { height: 470px; min-height: 370px; }
-      .instruments { grid-template-columns: 1fr 1fr; }
-      .instrument:nth-child(2) { border-right: 0; }
-      .instrument:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
-      .learning-notes { grid-template-columns: 1fr; gap: 15px; }
-      .shortcuts { display: none; }
-      .sim-topbar { padding-left: 14px; }
+      .hud { padding: 8px; gap: 7px; }
+      .hud-actions { padding: 5px; gap: 4px; }
+      .hud-actions .button { width: 33px; min-width: 0; min-height: 36px; padding: 0; }
+      .hud-actions .button span { display: none; }
+      .hud-brand { padding: 7px 10px; }
+      .hud-brand h1 { font-size: 16px; margin-bottom: 3px; }
       .tack-label { display: none; }
-      .canvas-legend { display: none; }
+      .instruments { width: 100%; grid-template-columns: repeat(4, 1fr); }
+      .instrument, .instrument:last-child { min-width: 0; padding: 6px 8px; }
+      .instrument-value { font-size: 15px; }
+      .instrument-value small { font-size: 9px; }
+      .instrument-label { font-size: 9px; }
+      .instrument-sub { display: none; }
+      .hud-wind, .hud-destination { width: 100%; }
+      .wind-actions { flex-direction: column; }
+      .destination-actions { grid-template-columns: 1fr; gap: 5px; }
+      .destination-actions .button { min-height: 33px; padding-block: 4px; }
+      .hud-fold summary { padding: 7px 10px; }
+      .hud-value { font-size: 12px; }
+      .compass-hud { width: 104px; padding: 5px; }
+      #hudCompass { width: 92px; height: 92px; }
+      .compass-legend { display: none; }
+      .dock { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+      .dock-control { padding: 7px 12px; }
+      .dock-control:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+      .dock-control:nth-child(2) { border-left: 0; }
+      body.laser-active .dock-control { grid-column: 1 / -1; }
+      .dock .control-keys, .dock .drive { display: none; }
+      .coach { padding: 7px 10px; gap: 9px; }
+      .coach strong { display: none; }
+      .coach p { font-size: 11px; }
       .key-grid { grid-template-columns: 1fr; }
     }
+    /* Telefono in orizzontale: resta solo l'essenziale. */
+    @media (max-height: 520px) {
+      .hud { padding: 6px; gap: 5px; }
+      .hud-brand h1, .instrument-sub, .dock .sail-meta, .dock .control-keys, .compass-hud, .coach strong { display: none; }
+      .coach { padding: 4px 10px; }
+      .coach-icon { width: 20px; height: 20px; }
+      .dock { grid-auto-flow: column; grid-template-columns: none; width: min(780px, 100%); }
+      .dock-control, .dock-control:first-child { grid-column: auto; padding: 4px 12px; border-bottom: 0; }
+    }
+    @media (max-height: 520px) and (min-width: 761px) and (max-width: 1279px) {
+      .hud {
+        grid-template: auto minmax(0, 1fr) auto auto / 1fr auto 1fr;
+        grid-template-areas:
+          "brand instruments actions"
+          "wind notice destination"
+          "dock dock dock"
+          "coach coach coach";
+      }
+      .hud-wind { grid-row: auto; grid-area: wind; }
+      .hud-notice { justify-self: center; align-self: start; align-items: center; }
+      .hud-actions .button { width: 34px; min-width: 0; min-height: 34px; padding: 0; }
+      .hud-actions .button span, .tack-label { display: none; }
+      .instrument, .instrument:last-child { min-width: 0; padding: 4px 10px; }
+      .instrument-value { font-size: 16px; }
+    }
     @media (max-width: 430px) {
-      .canvas-wrap { height: 410px; }
-      .canvas-hud.right { top: auto; bottom: 14px; }
-      .canvas-wrap.is-3d .canvas-hud.right { bottom: 58px; }
-      .compass-hud { width: 112px; left: 10px; bottom: 10px; padding: 6px; border-radius: 13px; }
-      #hudCompass { width: 100px; height: 100px; }
-      .compass-legend { font-size: 7px; }
-      .canvas-wrap.is-3d .compass-hud { bottom: 88px; }
-      .instrument { padding: 13px; }
-      .instrument-value { font-size: 18px; }
-      .sim-actions { gap: 4px; }
-      .sim-actions #viewButton { width: 39px; padding: 0; }
-      .sim-actions #viewButton span { display: none; }
-      .sim-topbar { padding-right: 10px; }
-      .badge { font-size: 10px; }
       .arrival-actions { flex-direction: column; }
+    }
+    @media (max-width: 370px) {
+      .hud-actions { padding: 4px; gap: 3px; }
+      .hud-actions .button { width: 26px; }
+      .hud-brand { padding: 7px; }
+      .badge { padding: 4px 7px; font-size: 10px; }
+      .instrument, .instrument:last-child { padding: 5px 6px; }
+      .instrument-value { font-size: 13px; }
+      .instrument-label { font-size: 8px; }
+      .instrument-value small { display: none; }
+      .dock .range-labels { font-size: 8px; }
     }
   </style>
 </head>
@@ -592,150 +547,67 @@
     </div>
   </div>
 
-  <header class="page-header" id="gameHeader" inert>
-    <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="31" height="31" viewBox="0 0 32 32" fill="none">
-          <path d="M15.5 4v17H5L15.5 4Z" fill="#F4F1E9"/>
-          <path d="M18 9l8 12h-8V9Z" fill="#79C7B9"/>
-          <path d="M4 24h24l-4 4H9l-5-4Z" fill="#E57C4E"/>
-        </svg>
-      </div>
-      <div>
+  <main class="canvas-wrap" id="canvasWrap" aria-label="Area di navigazione" inert>
+    <canvas id="sea" tabindex="0" aria-label="Simulatore di navigazione a vela. Frecce sinistra e destra per il timone, frecce su e giù per centrarlo. A cazza e D lasca la randa, S la cazza tutta. Q cazza ed E lasca il fiocco, W lo cazza tutto."></canvas>
+    <canvas id="sea3d" tabindex="0" aria-label="Vista tridimensionale della barca. Trascina per ruotare la telecamera e usa la rotellina per lo zoom." hidden></canvas>
+
+    <div class="hud">
+      <div class="hud-panel hud-brand">
         <h1>Sottovento</h1>
-        <p>Il laboratorio interattivo per imparare a navigare</p>
+        <div class="sailing-state">
+          <span class="badge warning" id="pointOfSail">Bolina stretta</span>
+          <span class="tack-label" id="tackLabel">Mura a dritta</span>
+        </div>
       </div>
-    </div>
-    <div class="header-actions">
-      <button class="button" id="helpButton" aria-label="Apri la guida">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.65.8c0 1.7-2.35 1.9-2.35 3.5"/><path d="M12 17h.01"/></svg>
-        <span>Come si gioca</span>
-      </button>
-    </div>
-  </header>
 
-  <main id="gameMain" inert>
-    <div class="game-layout">
-      <section class="card simulator-card" aria-label="Area di navigazione">
-        <div class="sim-topbar">
-          <div class="sailing-state">
-            <span class="badge warning" id="pointOfSail">Bolina stretta</span>
-            <span class="tack-label" id="tackLabel">Mura a dritta</span>
-          </div>
-          <div class="sim-actions">
-            <button class="button" id="viewButton" title="Passa alla vista 3D" aria-pressed="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
-              <span>Vista 3D</span>
-            </button>
-            <button class="button icon-button" id="pauseButton" title="Pausa / riprendi (Spazio)" aria-label="Metti in pausa">
-              <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
-            </button>
-            <button class="button icon-button" id="resetButton" title="Ricomincia (R)" aria-label="Ricomincia la rotta">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 1.5 7.5"/><path d="M4 4v6h6"/></svg>
-            </button>
-            <button class="button speed-button" id="speedButton" title="Cambia velocità della simulazione">1×</button>
-          </div>
+      <div class="hud-panel instruments">
+        <div class="instrument">
+          <div class="instrument-label">Velocità barca</div>
+          <div class="instrument-value"><span id="speedKnots">0,0</span> <small>kn</small></div>
+          <div class="instrument-sub" id="speedMs">0,0 m/s</div>
         </div>
+        <div class="instrument">
+          <div class="instrument-label">Prua</div>
+          <div class="instrument-value" id="headingValue">045° <small>NE</small></div>
+          <div class="instrument-sub" id="headingSub">direzione della barca</div>
+        </div>
+        <div class="instrument">
+          <div class="instrument-label">Vento apparente</div>
+          <div class="instrument-value"><span id="apparentAngle">45°</span> <small id="apparentSide">dritta</small></div>
+          <div class="instrument-sub" id="apparentSpeed">5,5 m/s</div>
+        </div>
+        <div class="instrument">
+          <div class="instrument-label">Tempo</div>
+          <div class="instrument-value" id="timeValue">00:00</div>
+          <div class="instrument-sub">simulato</div>
+        </div>
+      </div>
 
-        <div class="canvas-wrap" id="canvasWrap">
-          <canvas id="sea" tabindex="0" aria-label="Simulatore di navigazione a vela. Frecce sinistra e destra per il timone, frecce su e giù per centrarlo. A cazza e D lasca la randa, S la cazza tutta. Q cazza ed E lasca il fiocco, W lo cazza tutto."></canvas>
-          <canvas id="sea3d" tabindex="0" aria-label="Vista tridimensionale della barca. Trascina per ruotare la telecamera e usa la rotellina per lo zoom." hidden></canvas>
-          <div class="canvas-hud left">
-            <div class="hud-eyebrow">Vento reale · da</div>
-            <div class="hud-value" id="hudWind">N · 0° &nbsp; 5,5 m/s</div>
-            <div class="hud-sub">Bianca: apparente · azzurra: reale nella bussola</div>
-            <div class="hud-heel" id="heelGauge">Sbandamento 0°</div>
-          </div>
-          <div class="canvas-hud right">
-            <div class="hud-eyebrow">Destinazione</div>
-            <div class="hud-value" id="hudDistance">320 m</div>
-            <div class="hud-sub" id="hudBearing">Rotta 000° N</div>
-          </div>
-          <div class="canvas-legend" id="canvasLegend">
-            <span class="legend-item"><span class="legend-line"></span>vento apparente</span>
-            <span class="legend-item"><span class="legend-line orange"></span>rotta verso la boa</span>
-            <span class="legend-item"><span class="legend-line track"></span>percorso fatto</span>
-          </div>
-          <div class="camera-hint" id="cameraHint" hidden>Trascina per ruotare · rotellina per zoom</div>
-          <div class="compass-hud" id="compassHud">
-            <div class="compass-heading"><span>PRUA</span><strong id="compassHeading">045°</strong></div>
-            <canvas id="hudCompass" width="132" height="132" aria-label="Bussola: prua arancione, vento reale azzurro, vento apparente bianco"></canvas>
-            <div class="compass-legend">
-              <span><i class="compass-dot heading"></i>Prua</span>
-              <span><i class="compass-dot true"></i>Reale</span>
-              <span><i class="compass-dot apparent"></i>Apparente</span>
-            </div>
-          </div>
-          <div class="placing-hint" id="placingHint" hidden>Clicca sul mare per posizionare la boa · Esc per annullare</div>
-          <div class="arrival" id="capsize" role="alertdialog" aria-labelledby="capsizeTitle" aria-describedby="capsizeText" hidden>
-            <div class="arrival-card">
-              <div class="arrival-symbol warning">!</div>
-              <h2 id="capsizeTitle">Hai scuffiato</h2>
-              <p id="capsizeText">La spinta laterale delle vele ha superato il peso dell’equipaggio. Quando la barca sbanda troppo, lasca la scotta oppure orza: la vela si scarica e la barca si raddrizza.</p>
-              <div class="arrival-actions">
-                <button class="button" id="capsizeResetButton">Ricomincia</button>
-                <button class="button accent" id="rightButton">Raddrizza la barca</button>
-              </div>
-            </div>
-          </div>
-          <div class="arrival" id="arrival" hidden>
-            <div class="arrival-card">
-              <div class="arrival-symbol">✓</div>
-              <h2>Boa raggiunta</h2>
-              <p>Hai completato la rotta. Prova una nuova destinazione o continua a sperimentare con il vento.</p>
-              <div class="arrival-stats">
-                <div><strong id="arrivalTime">00:00</strong><span>tempo simulato</span></div>
-                <div><strong id="arrivalSpeed">0,0 kn</strong><span>velocità massima</span></div>
-              </div>
-              <div class="arrival-actions">
-                <button class="button" id="continueButton">Continua a navigare</button>
-                <button class="button accent" id="arrivalNewButton">Nuova destinazione</button>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="hud-panel hud-actions">
+        <button class="button" id="viewButton" title="Passa alla vista 2D" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
+          <span>2D</span>
+        </button>
+        <button class="button icon-button" id="cameraButton" title="Passa alla camera fissa (C)" aria-label="Camera di poppa" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/></svg>
+        </button>
+        <button class="button icon-button" id="pauseButton" title="Pausa / riprendi (Spazio)" aria-label="Metti in pausa">
+          <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg>
+        </button>
+        <button class="button icon-button" id="resetButton" title="Ricomincia (R)" aria-label="Ricomincia la rotta">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10a8 8 0 1 1 1.5 7.5"/><path d="M4 4v6h6"/></svg>
+        </button>
+        <button class="button speed-button" id="speedButton" title="Cambia velocità della simulazione">1×</button>
+        <button class="button icon-button" id="helpButton" title="Come si gioca" aria-label="Apri la guida">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 0 1 4.65.8c0 1.7-2.35 1.9-2.35 3.5"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
 
-        <div class="instruments">
-          <div class="instrument">
-            <div class="instrument-label">Velocità barca</div>
-            <div class="instrument-value"><span id="speedKnots">0,0</span> <small>kn</small></div>
-            <div class="instrument-sub" id="speedMs">0,0 m/s</div>
-          </div>
-          <div class="instrument">
-            <div class="instrument-label">Prua</div>
-            <div class="instrument-value" id="headingValue">045° <small>NE</small></div>
-            <div class="instrument-sub" id="headingSub">direzione della barca</div>
-          </div>
-          <div class="instrument">
-            <div class="instrument-label">Vento apparente</div>
-            <div class="instrument-value"><span id="apparentAngle">45°</span> <small id="apparentSide">dritta</small></div>
-            <div class="instrument-sub" id="apparentSpeed">5,5 m/s</div>
-          </div>
-          <div class="instrument">
-            <div class="instrument-label">Tempo</div>
-            <div class="instrument-value" id="timeValue">00:00</div>
-            <div class="instrument-sub">tempo di simulazione</div>
-          </div>
-        </div>
-
-        <div class="coach" aria-live="polite">
-          <div class="coach-icon">i</div>
-          <div>
-            <strong>Il suggerimento del timoniere</strong>
-            <p id="coachText">La boa è sopravento: naviga di bolina e preparati a cambiare mura.</p>
-          </div>
-        </div>
-        <div class="shortcuts" id="shortcutBar">
-          <kbd>←</kbd> <kbd>→</kbd> timone &nbsp;·&nbsp; <kbd>↑</kbd> <kbd>↓</kbd> centra &nbsp;·&nbsp; <kbd>A</kbd> <kbd>D</kbd> randa &nbsp;·&nbsp; <kbd>S</kbd> randa 0° &nbsp;·&nbsp; <kbd>Q</kbd> <kbd>E</kbd> fiocco &nbsp;·&nbsp; <kbd>W</kbd> fiocco 0° &nbsp;·&nbsp; <kbd>Spazio</kbd> pausa &nbsp;·&nbsp; <kbd>R</kbd> ricomincia
-        </div>
-      </section>
-
-      <aside class="controls-column">
-        <section class="card control-card">
-          <div class="card-heading">
-            <h2><span class="step-number">1</span> Vento</h2>
-            <span class="mini-value">direzione di provenienza</span>
-          </div>
+      <details class="hud-panel hud-fold hud-wind" id="windPanel" open>
+        <summary>
+          <span><span class="hud-eyebrow">Vento reale · da</span><span class="hud-value" id="hudWind">N · 0° &nbsp; 5,5 m/s</span></span>
+        </summary>
+        <div class="fold-body">
           <div class="control">
             <div class="control-label">
               <label for="windDirection">Direzione</label>
@@ -762,88 +634,143 @@
             </button>
           </div>
           <div class="actual-wind" id="actualWind">Vento costante</div>
-        </section>
+        </div>
+      </details>
 
-        <section class="card control-card">
-          <div class="card-heading">
-            <h2><span class="step-number">2</span> Comandi</h2>
-            <span class="mini-value">regolazione manuale</span>
-          </div>
-          <div class="control">
-            <div class="rudder-header">
-              <div class="control-name">
-                <label for="rudder">Timone · posizione della pala</label>
-                <span class="control-keys" title="Freccia sinistra: pala a sinistra · Freccia destra: pala a dritta"><kbd>←</kbd><kbd>→</kbd></span>
-              </div>
-              <button class="text-button" id="centerRudder" title="Centra il timone (↑ o ↓)">Centra</button>
-            </div>
-            <div class="control-label" style="margin:5px 0 0">
-              <span></span>
-              <output class="control-output" id="rudderOutput" for="rudder">0° · al centro</output>
-            </div>
-            <input type="range" class="rudder" id="rudder" min="-60" max="60" step="1" value="0" aria-label="Timone: negativo a sinistra, positivo a dritta">
-            <div class="range-labels"><span>← pala a sinistra</span><span>al centro</span><span>pala a dritta →</span></div>
-            <p class="auto-note">Con la barca che avanza, la prua gira dallo stesso lato della pala. La barra, invece, si muove dal lato opposto.</p>
-          </div>
+      <div class="hud-notice">
+        <div class="hud-heel" id="heelGauge">Sbandamento 0°</div>
+        <div class="hud-heel bad" id="dangerHint" hidden></div>
+        <div class="canvas-legend" id="canvasLegend">
+          <span class="legend-item"><span class="legend-line"></span>vento apparente</span>
+          <span class="legend-item"><span class="legend-line orange"></span>rotta verso la boa</span>
+          <span class="legend-item"><span class="legend-line track"></span>percorso fatto</span>
+        </div>
+        <div class="camera-hint" id="cameraHint" hidden></div>
+        <div class="placing-hint" id="placingHint" hidden>Clicca sul mare per posizionare la boa · Esc per annullare</div>
+      </div>
 
-          <div class="sail-control">
-            <div class="control-label">
-              <div class="control-name">
-                <label for="mainSheet">Scotta randa</label>
-                <span class="control-keys" title="A: cazza · D: lasca · S: cazza tutto"><kbd>A</kbd><kbd>D</kbd></span>
-              </div>
-              <span class="trim-status good" id="mainStatus">In regola</span>
-            </div>
-            <input type="range" id="mainSheet" min="0" max="85" step="1" value="18" aria-label="Scotta della randa: 0 tutta cazzata, 85 tutta lasca">
-            <div class="range-labels"><span>cazzata · 0°</span><span id="mainOutput">18°</span><span>lasca · 85°</span></div>
-            <div class="sail-meta"><span>Spinta propulsiva</span><strong id="mainDrive">0%</strong></div>
-          </div>
+      <details class="hud-panel hud-fold hud-destination" id="destinationPanel" open>
+        <summary>
+          <span><span class="hud-eyebrow">Destinazione</span><span class="hud-value" id="hudDistance">320 m</span><span class="hud-sub" id="hudBearing">Rotta 000° N</span></span>
+        </summary>
+        <div class="fold-body destination-actions">
+          <button class="button" id="placeBuoyButton">Posiziona boa</button>
+          <button class="button" id="newRouteButton">Nuova boa</button>
+          <button class="button switch-button active" id="rocksButton" aria-pressed="true" title="Aggiungi o togli gli scogli">Scogli <span class="switch" aria-hidden="true"></span></button>
+          <button class="button switch-button active" id="trafficButton" aria-pressed="true" title="Aggiungi o togli le altre barche">Barche <span class="switch" aria-hidden="true"></span></button>
+        </div>
+      </details>
 
-          <div class="sail-control" id="jibControl">
-            <div class="control-label">
-              <div class="control-name">
-                <label for="jibSheet">Scotta fiocco</label>
-                <span class="control-keys" title="Q: cazza · E: lasca · W: cazza tutto"><kbd>Q</kbd><kbd>E</kbd></span>
-              </div>
-              <span class="trim-status good" id="jibStatus">In regola</span>
-            </div>
-            <input type="range" id="jibSheet" min="0" max="85" step="1" value="18" aria-label="Scotta del fiocco: 0 tutta cazzata, 85 tutta lasca">
-            <div class="range-labels"><span>cazzata · 0°</span><span id="jibOutput">18°</span><span>lasca · 85°</span></div>
-            <div class="sail-meta"><span>Spinta propulsiva</span><strong id="jibDrive">0%</strong></div>
-          </div>
-          <p class="auto-note" id="sailNote">La scotta regola solo <strong>quanto può aprirsi</strong> la vela: il lato lo decide il vento. Avvicinala a 0° per cazzare, allontanala per lascare. In virata le vele passano da sole sul nuovo lato; in abbattuta cazza la randa prima che il boma passi.</p>
-        </section>
+      <div class="hud-panel compass-hud" id="compassHud">
+        <div class="compass-heading"><span>PRUA</span><strong id="compassHeading">045°</strong></div>
+        <canvas id="hudCompass" width="132" height="132" aria-label="Bussola: prua arancione, vento reale azzurro, vento apparente bianco"></canvas>
+        <div class="compass-legend">
+          <span><i class="compass-dot heading"></i>Prua</span>
+          <span><i class="compass-dot true"></i>Reale</span>
+          <span><i class="compass-dot apparent"></i>Apparente</span>
+        </div>
+      </div>
 
-        <section class="card control-card">
-          <div class="card-heading">
-            <h2><span class="step-number">3</span> Destinazione</h2>
+      <section class="hud-panel dock" aria-label="Timone e scotte">
+        <div class="dock-control">
+          <div class="control-label">
+            <div class="control-name">
+              <label for="rudder">Timone</label>
+              <span class="control-keys" title="Freccia sinistra: pala a sinistra · Freccia destra: pala a dritta"><kbd>←</kbd><kbd>→</kbd></span>
+            </div>
+            <button class="text-button" id="centerRudder" title="Centra il timone (↑ o ↓)">Centra</button>
           </div>
-          <div class="destination-data">
-            <div><span>Distanza</span><strong id="destinationDistance">320 m</strong></div>
-            <div><span>Rotta</span><strong id="destinationBearing">000° N</strong></div>
+          <input type="range" class="rudder" id="rudder" min="-60" max="60" step="1" value="0" aria-label="Timone, posizione della pala: negativo a sinistra, positivo a dritta">
+          <div class="range-labels"><span>sinistra</span><output id="rudderOutput" for="rudder">0° · al centro</output><span>dritta</span></div>
+        </div>
+        <div class="dock-control">
+          <div class="control-label">
+            <div class="control-name">
+              <label for="mainSheet">Scotta randa</label>
+              <span class="control-keys" title="A: cazza · D: lasca · S: cazza tutto"><kbd>A</kbd><kbd>D</kbd></span>
+            </div>
+            <span class="trim-status good" id="mainStatus">In regola</span>
           </div>
-          <div class="destination-actions">
-            <button class="button" id="placeBuoyButton">Posiziona boa</button>
-            <button class="button" id="newRouteButton">Nuova boa</button>
+          <input type="range" id="mainSheet" min="0" max="85" step="1" value="18" aria-label="Scotta della randa: 0 tutta cazzata, 85 tutta lasca">
+          <div class="range-labels"><span>cazzata</span><span id="mainOutput">18°</span><span>lasca</span></div>
+          <div class="sail-meta">
+            <span class="telltales" title="Filetti segnavento: sopra quello di sopravento, sotto quello di sottovento">
+              <svg viewBox="0 0 34 16" aria-hidden="true"><path id="mainTellWind"/><path id="mainTellLee"/></svg>
+              <span id="mainTellText">Filetti tesi</span>
+            </span>
+            <span class="drive">Spinta <strong id="mainDrive">0%</strong></span>
           </div>
-        </section>
-      </aside>
+        </div>
+        <div class="dock-control" id="jibControl">
+          <div class="control-label">
+            <div class="control-name">
+              <label for="jibSheet">Scotta fiocco</label>
+              <span class="control-keys" title="Q: cazza · E: lasca · W: cazza tutto"><kbd>Q</kbd><kbd>E</kbd></span>
+            </div>
+            <span class="trim-status good" id="jibStatus">In regola</span>
+          </div>
+          <input type="range" id="jibSheet" min="0" max="85" step="1" value="18" aria-label="Scotta del fiocco: 0 tutta cazzata, 85 tutta lasca">
+          <div class="range-labels"><span>cazzata</span><span id="jibOutput">18°</span><span>lasca</span></div>
+          <div class="sail-meta">
+            <span class="telltales" title="Filetti segnavento: sopra quello di sopravento, sotto quello di sottovento">
+              <svg viewBox="0 0 34 16" aria-hidden="true"><path id="jibTellWind"/><path id="jibTellLee"/></svg>
+              <span id="jibTellText">Filetti tesi</span>
+            </span>
+            <span class="drive">Spinta <strong id="jibDrive">0%</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <div class="hud-panel coach">
+        <div class="coach-icon" aria-hidden="true">i</div>
+        <div class="coach-text" aria-live="polite">
+          <strong>Il suggerimento del timoniere</strong>
+          <p id="coachText">La boa è sopravento: naviga di bolina e preparati a cambiare mura.</p>
+        </div>
+        <div class="shortcuts">
+          <kbd>↑</kbd> <kbd>↓</kbd> centra timone &nbsp;·&nbsp; <kbd>S</kbd> randa 0° &nbsp;·&nbsp; <span class="jib-only"><kbd>W</kbd> fiocco 0° &nbsp;·&nbsp; </span><kbd>C</kbd> camera &nbsp;·&nbsp; <kbd>Spazio</kbd> pausa &nbsp;·&nbsp; <kbd>R</kbd> ricomincia
+        </div>
+      </div>
     </div>
 
-    <section class="learning-notes" aria-label="Nozioni essenziali">
-      <article class="learning-note">
-        <span class="note-number">01</span>
-        <div><h3>Non puoi risalire il vento in linea retta</h3><p>Con il vento in prua le vele non spingono. Tieni un angolo di circa 45° e procedi con bordi alternati per arrivare sopravento.</p></div>
-      </article>
-      <article class="learning-note">
-        <span class="note-number">02</span>
-        <div><h3>Orza verso il vento, poggia allontanandoti</h3><p>Con velocità sufficiente, il timone cambia la prua. Se è troppo angolato, però, funziona anche da freno.</p></div>
-      </article>
-      <article class="learning-note">
-        <span class="note-number">03</span>
-        <div><h3>Segui il vento apparente</h3><p>È la combinazione del vento reale e del movimento della barca. Di bolina servono vele cazzate; in poppa, vele lasche.</p></div>
-      </article>
-    </section>
+    <div class="arrival" id="capsize" role="alertdialog" aria-labelledby="capsizeTitle" aria-describedby="capsizeText" hidden>
+      <div class="arrival-card">
+        <div class="arrival-symbol warning">!</div>
+        <h2 id="capsizeTitle">Hai scuffiato</h2>
+        <p id="capsizeText">La spinta laterale delle vele ha superato il peso dell’equipaggio. Quando la barca sbanda troppo, lasca la scotta oppure orza: la vela si scarica e la barca si raddrizza.</p>
+        <div class="arrival-actions">
+          <button class="button" id="capsizeResetButton">Ricomincia</button>
+          <button class="button accent" id="rightButton">Raddrizza la barca</button>
+        </div>
+      </div>
+    </div>
+    <div class="arrival" id="crash" role="alertdialog" aria-labelledby="crashTitle" aria-describedby="crashText" hidden>
+      <div class="arrival-card">
+        <div class="arrival-symbol warning">!</div>
+        <h2 id="crashTitle">Hai urtato uno scoglio</h2>
+        <p id="crashText"></p>
+        <div class="arrival-actions">
+          <button class="button" id="crashResetButton">Ricomincia</button>
+          <button class="button accent" id="crashResumeButton">Riparti da poco prima</button>
+        </div>
+      </div>
+    </div>
+    <div class="arrival" id="arrival" hidden>
+      <div class="arrival-card">
+        <div class="arrival-symbol">✓</div>
+        <h2>Boa raggiunta</h2>
+        <p>Hai completato la rotta. Prova una nuova destinazione o continua a sperimentare con il vento.</p>
+        <div class="arrival-stats">
+          <div><strong id="arrivalTime">00:00</strong><span>tempo simulato</span></div>
+          <div><strong id="arrivalSpeed">0,0 kn</strong><span>velocità massima</span></div>
+          <div><strong id="arrivalHits">0</strong><span>collisioni</span></div>
+        </div>
+        <div class="arrival-actions">
+          <button class="button" id="continueButton">Continua a navigare</button>
+          <button class="button accent" id="arrivalNewButton">Nuova destinazione</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <dialog id="helpDialog">
@@ -853,6 +780,12 @@
     </div>
     <div class="dialog-body">
       <p>Raggiungi la boa arancione regolando timone, randa e fiocco. La direzione del vento indica sempre <strong>da dove arriva</strong>: 0° è vento da nord, 90° da est.</p>
+      <h3>Tre regole per cominciare</h3>
+      <ul>
+        <li><strong>Non puoi risalire il vento in linea retta.</strong> Con il vento in prua le vele non spingono: tieni un angolo di circa 45° e procedi con bordi alternati.</li>
+        <li><strong>Orza verso il vento, poggia allontanandoti.</strong> Il timone cambia la prua solo se la barca ha velocità; se è troppo angolato fa anche da freno.</li>
+        <li><strong>Segui il vento apparente.</strong> È la combinazione del vento reale e del movimento della barca. Di bolina servono vele cazzate; in poppa, vele lasche.</li>
+      </ul>
       <h3>La rotta iniziale</h3>
       <p>La prima boa si trova esattamente sopravento. Puntarla direttamente porta nella zona morta: mantieni invece un angolo di 40–50° rispetto al vento, poi effettua una virata cambiando mura.</p>
       <h3>Il timone</h3>
@@ -865,10 +798,26 @@
         <li><strong>Cazza</strong> avvicinando il valore a 0° quando risali il vento; <strong>lasca</strong> allontanandolo da 0° al traverso e in poppa.</li>
         <li>Osserva lo stato di ogni vela e la sua spinta propulsiva. La regolazione ottimale cambia con la velocità della barca.</li>
       </ul>
+      <h3>I filetti segnavento</h3>
+      <p>Sono i fili sulle due facce delle vele: rossi sul lato sinistro, verdi sul dritto. Mostrano se il vento scorre bene. Li vedi sulle vele in 3D e, in piccolo, sotto ogni scotta.</p>
+      <ul>
+        <li><strong>Tutti e due tesi all’indietro:</strong> la vela lavora bene.</li>
+        <li><strong>Quello di sopravento si alza e balla:</strong> la vela è troppo lasca o stai stringendo troppo il vento. Cazza oppure poggia.</li>
+        <li><strong>Quello di sottovento cade e gira:</strong> il vento si stacca dalla vela. Lasca oppure orza.</li>
+        <li>In poppa quello di sottovento cade comunque: lì la vela è spinta dal vento e i filetti non servono. Con vento forte, invece, è normale che quello di sopravento si alzi un po’: stai scaricando la vela per non scuffiare.</li>
+      </ul>
+      <h3>Scogli e altre barche</h3>
+      <p>Si attivano e disattivano dal pannello Destinazione. Quando rischi una collisione compare un avviso e il timoniere suggerisce la manovra. Dopo un urto puoi ricominciare o ripartire da poco prima. Fra barche a vela valgono queste precedenze:</p>
+      <ul>
+        <li><strong>Chi raggiunge</strong> un’altra barca da dietro deve tenersene fuori.</li>
+        <li>Con mure diverse, <strong>chi ha il vento da sinistra</strong> lascia passare chi lo ha da dritta.</li>
+        <li>Con le stesse mure, <strong>chi è sopravento</strong> lascia passare chi è sottovento.</li>
+      </ul>
+      <p>Se hai la precedenza, mantieni rotta e velocità: sarà l’altra barca a manovrare.</p>
       <h3>Sbandamento e scuffia</h3>
       <p>Il vento spinge le vele anche di lato e fa sbandare la barca. L’equipaggio si sporge da solo per contrastarla, ma con vento forte non basta: se l’indicatore diventa arancione, lasca la scotta oppure orza. Con molto vento la regolazione giusta è più lasca, con la vela che lavora solo in parte. Oltre i 70° la barca scuffia: puoi raddrizzarla e ripartire.</p>
-      <h3>Vista 3D</h3>
-      <p>Usa il pulsante “Vista 3D” per osservare la barca da vicino. Trascina il mouse per ruotare la telecamera, usa la rotellina per lo zoom e fai doppio clic per ripristinare l’inquadratura. Le vele mostrano curvatura e fileggiamento; lo scafo si inclina in base alle forze laterali.</p>
+      <h3>Vista 3D e vista 2D</h3>
+      <p>La navigazione parte in 3D; il pulsante “2D” mostra il campo dall’alto, con lo zoom sulla rotellina. La telecamera segue la barca da poppa; premi <kbd>C</kbd> per fissarne la direzione e vedere la barca girare, premilo di nuovo per tornare a poppa. In entrambi i casi trascina il mouse per ruotare, usa la rotellina per lo zoom e fai doppio clic per tornare dietro la barca. Le vele mostrano curvatura e fileggiamento; lo scafo si inclina in base alle forze laterali.</p>
       <h3>Comandi da tastiera</h3>
       <div class="key-grid">
         <div><span>Pala a sinistra / dritta</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
@@ -877,6 +826,7 @@
         <div><span>Centra il timone</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
         <div><span>Cazza tutta la randa</span><span><kbd>S</kbd></span></div>
         <div class="jib-only"><span>Cazza tutto il fiocco</span><span><kbd>W</kbd></span></div>
+        <div><span>Camera di poppa / fissa</span><span><kbd>C</kbd></span></div>
         <div><span>Pausa / ricomincia</span><span><kbd>Spazio</kbd> <kbd>R</kbd></span></div>
       </div>
       <div class="model-note">
@@ -920,8 +870,7 @@
         coachText: $("coachText"), windDirectionOutput: $("windDirectionOutput"),
         windSpeedOutput: $("windSpeedOutput"), actualWind: $("actualWind"), rudderOutput: $("rudderOutput"),
         mainOutput: $("mainOutput"), jibOutput: $("jibOutput"), mainStatus: $("mainStatus"),
-        jibStatus: $("jibStatus"), mainDrive: $("mainDrive"), jibDrive: $("jibDrive"),
-        destinationDistance: $("destinationDistance"), destinationBearing: $("destinationBearing")
+        jibStatus: $("jibStatus"), mainDrive: $("mainDrive"), jibDrive: $("jibDrive")
       };
 
       const controls = {
@@ -938,7 +887,7 @@
           hullSpeed: 3.3, waveDrag: 620, planing: 0, mainPosition: -0.6, jibPosition: 1,
           hullWidth: 1, hullHeight: 1, hullLength: 1, cockpitScale: 1, cockpitZ: 1.25,
           mastBaseY: 0.58, mastZ: -0.8, mastTop: 7.9, mainTop: 7.75,
-          boomY: 1.42, boomLength: 3.85, sternZ: 2.8, rudderScale: 1, scale2D: 1
+          boomY: 1.42, boomLength: 3.85, sternZ: 2.8, rudderScale: 1
         },
         laser: {
           mainArea: 7.1, jibArea: 0, mass: 170, inertia: 450,
@@ -948,7 +897,7 @@
           hullSpeed: 2.4, waveDrag: 60, planing: 1, mainPosition: 0, jibPosition: 0,
           hullWidth: 0.85, hullHeight: 0.85, hullLength: 0.62, cockpitScale: 0.75, cockpitZ: 0.7,
           mastBaseY: 0.5, mastZ: -0.65, mastTop: 6.5, mainTop: 6.35,
-          boomY: 1.25, boomLength: 3, sternZ: 1.85, rudderScale: 0.75, scale2D: 0.82
+          boomY: 1.25, boomLength: 3, sternZ: 1.85, rudderScale: 0.75
         }
       };
       const activeBoat = () => BOATS[state.boatType];
@@ -966,6 +915,7 @@
         main: { drive: 0, forward: 0, right: 0, efficiency: 0, optimum: 18, alpha: 0 },
         jib: { drive: 0, forward: 0, right: 0, efficiency: 0, optimum: 18, alpha: 0 },
         heel: 0, heelRate: 0, capsized: false, capsizeTime: 0,
+        rocksOn: true, trafficOn: true, rocks: [], traffic: [], crash: null, hits: 0, contactTime: 0,
         randomPhase: Math.random() * 20
       };
 
@@ -1112,6 +1062,349 @@
         state.windSpeed = clamp(state.baseWindSpeed * gust, 0, 18);
       }
 
+      // ---- Ostacoli: scogli fissi e altre barche a vela che seguono le regole di precedenza ----
+      const TRAFFIC_COUNT = 4;
+      const HULL_RADIUS = 0.95;
+      const HULL_HALF = 3.1;
+      const between = (min, max) => min + Math.random() * (max - min);
+
+      // Gli scogli stanno nella zona dei bordi fra barca e boa, con varchi sempre navigabili.
+      function generateRocks() {
+        state.rocks = [];
+        if (!state.rocksOn) return;
+        const dx = state.destination.x - state.x, dy = state.destination.y - state.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const ux = dx / distance, uy = dy / distance;
+        const wanted = Math.min(18, Math.round(distance / 20));
+        for (let attempt = 0; attempt < 500 && state.rocks.length < wanted; attempt++) {
+          const along = between(0.08, 0.95) * distance;
+          const across = between(-1, 1) * (20 + 0.32 * distance);
+          const rock = {
+            x: state.x + ux * along - uy * across, y: state.y + uy * along + ux * across,
+            r: between(2.2, 4.8), seed: Math.random() * 1000
+          };
+          const free = (x, y, gap) => Math.hypot(rock.x - x, rock.y - y) > gap + rock.r;
+          if (free(state.x, state.y, 30) && free(state.destination.x, state.destination.y, 24)
+            && state.rocks.every((other) => free(other.x, other.y, 20 + other.r))
+            && state.traffic.every((other) => free(other.x, other.y, 12))) state.rocks.push(rock);
+        }
+      }
+
+      // Punta davanti al giocatore, così le rotte si incrociano davvero; mai dentro la zona morta.
+      function trafficCourse(from) {
+        const f = forwardVector();
+        const ahead = between(10, 55);
+        const bearing = Math.atan2(state.x + f.x * ahead + between(-30, 30) - from.x, state.y + f.y * ahead + between(-30, 30) - from.y);
+        const wind = state.windDirection * DEG;
+        const relative = wrapAngle(bearing - wind);
+        return Math.abs(relative) < 48 * DEG ? wind + (relative < 0 ? -48 : 48) * DEG : bearing;
+      }
+
+      function generateTraffic() {
+        state.traffic = [];
+        if (!state.trafficOn) return;
+        for (let attempt = 0; attempt < 300 && state.traffic.length < TRAFFIC_COUNT; attempt++) {
+          const angle = Math.random() * TAU, distance = between(65, 140);
+          const boat = { x: state.x + Math.sin(angle) * distance, y: state.y + Math.cos(angle) * distance };
+          if (state.rocks.some((rock) => Math.hypot(rock.x - boat.x, rock.y - boat.y) < rock.r + 14)
+            || state.traffic.some((other) => Math.hypot(other.x - boat.x, other.y - boat.y) < 40)) continue;
+          boat.course = trafficCourse(boat);
+          Object.assign(boat, {
+            heading: boat.course, desired: boat.course, yawRate: 0, speed: 0, vx: 0, vy: 0,
+            sailAngle: 0, heel: 0, think: Math.random() * 0.3, nextCourse: 0
+          });
+          boat.speed = trafficSpeed(boat);
+          setTrafficVelocity(boat);
+          state.traffic.push(boat);
+        }
+      }
+
+      const windOn = (heading) => wrapAngle(state.windDirection * DEG - heading);
+
+      function trafficSpeed(boat) {
+        const angle = Math.abs(windOn(boat.heading)) * RAD;
+        const polar = angle < 30 ? 0.25 : angle < 50 ? 0.25 + (angle - 30) / 20 * 0.5 : angle < 95 ? 0.75 + (angle - 50) / 45 * 0.25 : 1 - (angle - 95) / 85 * 0.3;
+        return Math.min(2.6, state.windSpeed * 0.42) * polar;
+      }
+
+      function setTrafficVelocity(boat) {
+        boat.vx = Math.sin(boat.heading) * boat.speed;
+        boat.vy = Math.cos(boat.heading) * boat.speed;
+      }
+
+      // In poppa le mure sono sempre opposte al boma, anche con il vento dal lato della randa.
+      function playerOnStarboardTack() {
+        const relative = relativeTrueWind();
+        return Math.abs(relative) > Math.PI / 2 && Math.abs(state.mainAngle) > 1 * DEG ? state.mainAngle < 0 : relative >= 0;
+      }
+
+      const asVessel = () => ({ x: state.x, y: state.y, vx: state.vx, vy: state.vy, heading: state.heading, starboard: playerOnStarboardTack() });
+      const onStarboard = (boat) => boat.starboard ?? windOn(boat.heading) >= 0;
+
+      // Regole per barche a vela: chi raggiunge, poi le mure, poi chi è sopravento. Dice se "me" deve cedere.
+      function rightOfWay(me, other) {
+        const speedOf = (boat) => Math.hypot(boat.vx, boat.vy);
+        const overtakes = (a, b) => Math.abs(wrapAngle(Math.atan2(a.x - b.x, a.y - b.y) - b.heading)) > 112.5 * DEG
+          && speedOf(a) > speedOf(b) && Math.abs(wrapAngle(a.heading - b.heading)) < 67.5 * DEG;
+        if (overtakes(me, other)) return { yields: true, rule: "overtaking" };
+        if (overtakes(other, me)) return { yields: false, rule: "overtaking" };
+        const mine = onStarboard(me), theirs = onStarboard(other);
+        if (mine !== theirs) return { yields: !mine, rule: "tack" };
+        const wind = state.windDirection * DEG;
+        return { yields: (me.x - other.x) * Math.sin(wind) + (me.y - other.y) * Math.cos(wind) > 0, rule: "windward" };
+      }
+
+      // Distanza minima prevista se entrambi mantengono la rotta, e fra quanto.
+      function closestApproach(a, b, vx = a.vx, vy = a.vy) {
+        const px = b.x - a.x, py = b.y - a.y;
+        const wx = b.vx - vx, wy = b.vy - vy;
+        const closing = wx * wx + wy * wy;
+        const time = closing > 0.01 ? Math.max(0, -(px * wx + py * wy) / closing) : 0;
+        return { time, distance: Math.hypot(px + wx * time, py + wy * time) };
+      }
+
+      // Prova un ventaglio di rotte e sceglie la meno costosa: vicina alla propria, libera da scogli e barche.
+      function chooseTrafficHeading(boat, vessels) {
+        const avoid = vessels.filter((other) => {
+          const distance = Math.hypot(other.x - boat.x, other.y - boat.y);
+          if (distance > 70) return false;
+          return distance < 13 || Math.hypot(other.vx, other.vy) < 0.6 || rightOfWay(boat, other).yields;
+        });
+        const currentSide = Math.sign(windOn(boat.heading));
+        let best = boat.desired, bestCost = Infinity;
+        for (let offset = -168; offset <= 168; offset += 12) {
+          const heading = boat.course + offset * DEG;
+          const wind = windOn(heading);
+          if (Math.abs(wind) < 42 * DEG) continue;
+          const ux = Math.sin(heading), uy = Math.cos(heading);
+          let cost = Math.abs(offset) + 0.4 * Math.abs(wrapAngle(heading - boat.heading)) * RAD + (Math.sign(wind) !== currentSide ? 20 : 0);
+          for (const rock of state.rocks) {
+            const dx = rock.x - boat.x, dy = rock.y - boat.y;
+            const along = dx * ux + dy * uy, across = Math.abs(dx * uy - dy * ux);
+            if (along > -rock.r && along < 45 && across < rock.r + 6) cost += 60 + 5 * (45 - along);
+          }
+          for (const other of avoid) {
+            const pass = closestApproach(boat, other, ux * boat.speed, uy * boat.speed);
+            if (pass.time < 25 && pass.distance < 15) cost += 80 + 14 * (15 - pass.distance);
+          }
+          if (cost < bestCost) { bestCost = cost; best = heading; }
+        }
+        return best;
+      }
+
+      function updateTraffic(dt) {
+        if (!state.traffic.length) return;
+        const player = asVessel();
+        for (const boat of state.traffic) {
+          if (Math.hypot(boat.x - state.x, boat.y - state.y) > 150 && state.time > boat.nextCourse) {
+            boat.course = trafficCourse(boat);
+            boat.nextCourse = state.time + 20;
+          }
+          boat.think -= dt;
+          if (boat.think <= 0) {
+            boat.think = 0.3;
+            boat.desired = chooseTrafficHeading(boat, [player, ...state.traffic.filter((other) => other !== boat)]);
+          }
+          const turn = clamp(wrapAngle(boat.desired - boat.heading) * 1.2, -0.42, 0.42);
+          boat.yawRate += (turn - boat.yawRate) * Math.min(1, 2.5 * dt);
+          boat.heading = wrapAngle(boat.heading + boat.yawRate * dt);
+          boat.speed += (trafficSpeed(boat) - boat.speed) * Math.min(1, 0.4 * dt);
+          setTrafficVelocity(boat);
+          boat.x += boat.vx * dt;
+          boat.y += boat.vy * dt;
+          const wind = windOn(boat.heading);
+          const open = clamp((Math.abs(wind) * RAD - 30) * 0.8, 8, 80) * DEG;
+          boat.sailAngle += (-Math.sign(wind) * open - boat.sailAngle) * Math.min(1, 2 * dt);
+          boat.heel += (-Math.sin(wind) * Math.min(0.32, state.windSpeed * 0.026) - boat.heel) * Math.min(1, 1.5 * dt);
+          for (const rock of state.rocks) {
+            const dx = boat.x - rock.x, dy = boat.y - rock.y;
+            const distance = Math.hypot(dx, dy) || 1, overlap = rock.r + 2 - distance;
+            if (overlap > 0) { boat.x += dx / distance * overlap; boat.y += dy / distance * overlap; }
+          }
+          for (const other of state.traffic) {
+            const dx = boat.x - other.x, dy = boat.y - other.y, distance = Math.hypot(dx, dy);
+            if (other !== boat && distance > 0 && distance < 8) { boat.x += dx / distance * dt; boat.y += dy / distance * dt; }
+          }
+        }
+      }
+
+      const hullPoints = (boat, half) => [0.85, 0, -0.85].map((k) => ({
+        x: boat.x + Math.sin(boat.heading) * half * k, y: boat.y + Math.cos(boat.heading) * half * k
+      }));
+
+      function checkCollisions(dt) {
+        if (state.crash) return;
+        let touching = null;
+        const half = HULL_HALF * activeBoat().hullLength;
+        const collide = (cx, cy, radius, vx, vy, kind, other) => {
+          for (const point of hullPoints(state, half)) {
+            const dx = point.x - cx, dy = point.y - cy;
+            const distance = Math.hypot(dx, dy) || 0.001, overlap = radius + HULL_RADIUS - distance;
+            if (overlap <= 0) continue;
+            const nx = dx / distance, ny = dy / distance;
+            state.x += nx * overlap; state.y += ny * overlap;
+            const approach = (state.vx - vx) * nx + (state.vy - vy) * ny;
+            if (approach < 0) { state.vx -= 1.2 * approach * nx; state.vy -= 1.2 * approach * ny; }
+            touching = { kind, other };
+            if (approach < -0.5) return true;
+          }
+          return false;
+        };
+        let hard = false;
+        for (const rock of state.rocks) {
+          if (Math.hypot(rock.x - state.x, rock.y - state.y) < rock.r + half + 2) hard = collide(rock.x, rock.y, rock.r, 0, 0, "rock") || hard;
+        }
+        for (const boat of state.traffic) {
+          if (Math.hypot(boat.x - state.x, boat.y - state.y) > half + HULL_HALF + 3) continue;
+          for (const point of hullPoints(boat, HULL_HALF)) hard = collide(point.x, point.y, HULL_RADIUS, boat.vx, boat.vy, "boat", boat) || hard;
+        }
+        // Un contatto leggero si può risolvere da soli; restare incastrati no.
+        state.contactTime = touching ? state.contactTime + dt : Math.max(0, state.contactTime - dt);
+        if (touching && !state.capsized && (hard || state.contactTime > 5)) crash(touching);
+      }
+
+      const RULES = {
+        overtaking: ["stai raggiungendo l’altra barca e chi raggiunge deve tenersi fuori", "l’altra barca ti sta raggiungendo"],
+        tack: ["hai il vento da sinistra e l’altra barca da dritta", "hai il vento da dritta e l’altra barca da sinistra"],
+        windward: ["avete le stesse mure e tu sei sopravento", "avete le stesse mure e tu sei sottovento"]
+      };
+      const ruleText = (way) => RULES[way.rule][way.yields ? 0 : 1];
+
+      function crash({ kind, other }) {
+        state.crash = kind;
+        state.hits++;
+        state.paused = true;
+        if (kind === "rock") {
+          $("crashTitle").textContent = "Hai urtato uno scoglio";
+          $("crashText").textContent = "Guarda avanti e decidi presto da che lato passare: vicino all’ostacolo resta poco spazio. Tieni conto anche della deriva, che ti porta sottovento: meglio passare lontano dagli scogli che hai sottovento.";
+        } else {
+          const way = rightOfWay(asVessel(), other);
+          $("crashTitle").textContent = "Collisione con un’altra barca";
+          $("crashText").textContent = way.yields
+            ? `Toccava a te manovrare: ${ruleText(way)}. Cambia rotta presto e in modo evidente, passando dietro all’altra barca.`
+            : `Avevi la precedenza: ${ruleText(way)}. Chi ha la precedenza mantiene la rotta, ma deve comunque evitare l’urto se l’altro non riesce a manovrare in tempo.`;
+        }
+        $("crash").hidden = false;
+        $("crashResumeButton").focus();
+        updatePauseButton();
+      }
+
+      // Si riparte dall'ultimo punto del percorso con acqua libera attorno, al traverso verso il lato più sgombro.
+      function resumeAfterCrash() {
+        const clearance = (x, y) => Math.min(
+          ...state.rocks.map((rock) => Math.hypot(rock.x - x, rock.y - y) - rock.r - 12),
+          ...state.traffic.map((boat) => Math.hypot(boat.x - x, boat.y - y) - 28), 100);
+        let index = state.track.length - 1;
+        while (index > 0 && clearance(state.track[index].x, state.track[index].y) < 0) index--;
+        let spot = state.track[index];
+        for (let i = 0; clearance(spot.x, spot.y) < 0 && i < 400; i++) {
+          const angle = i * 2.4, distance = 3 * Math.sqrt(i);
+          spot = { x: state.x + Math.sin(angle) * distance, y: state.y + Math.cos(angle) * distance };
+        }
+        state.track = [...state.track.slice(0, index + 1), { x: spot.x, y: spot.y }];
+        state.x = spot.x; state.y = spot.y; state.lastTrackX = spot.x; state.lastTrackY = spot.y;
+        const room = (heading) => Math.min(60, ...state.rocks.map((rock) => {
+          const dx = rock.x - state.x, dy = rock.y - state.y;
+          const along = dx * Math.sin(heading) + dy * Math.cos(heading);
+          const across = Math.abs(dx * Math.cos(heading) - dy * Math.sin(heading));
+          return along > 0 && across < rock.r + 8 ? along : 60;
+        }));
+        const target = destinationInfo().bearing * DEG;
+        const options = [-120, -90, -60, 60, 90, 120].map((angle) => (state.windDirection + angle) * DEG);
+        const score = (heading) => room(heading) - 8 * Math.abs(wrapAngle(heading - target));
+        state.heading = wrapAngle(options.reduce((best, heading) => (score(heading) > score(best) ? heading : best)));
+        state.vx = 0; state.vy = 0; state.yawRate = 0; state.heel = 0; state.heelRate = 0;
+        state.rudder = 0; state.actualRudder = 0; controls.rudder.value = "0";
+        state.apparent = apparentWind();
+        state.tackSide = state.apparent.right >= 0 ? 1 : -1;
+        const windAngle = Math.abs(relativeTrueWind()) * RAD;
+        state.mainSheet = windAngle < 75 ? 40 : windAngle < 105 ? 65 : 85;
+        state.jibSheet = state.mainSheet;
+        controls.mainSheet.value = String(state.mainSheet); controls.jibSheet.value = String(state.jibSheet);
+        state.mainAngle = state.tackSide * state.mainSheet * DEG; state.jibAngle = state.mainAngle;
+        wake = [];
+        state.crash = null; state.contactTime = 0; $("crash").hidden = true;
+        state.paused = false;
+        if (view3D && view3D.follow) aimFromStern();
+        updatePauseButton();
+        focusView();
+      }
+
+      let lastDanger = null;
+
+      // Il pericolo più vicino nel tempo sulla rotta attuale, con la manovra consigliata.
+      function currentDanger() {
+        const speed = Math.hypot(state.vx, state.vy);
+        const wind = relativeTrueWind();
+        let found = null;
+        const consider = (danger) => { if (!found || danger.time < found.time) found = danger; };
+        if (state.capsized || state.arrived) return null;
+        if (speed > 0.4) {
+          const ux = state.vx / speed, uy = state.vy / speed;
+          for (const rock of state.rocks) {
+            const dx = rock.x - state.x, dy = rock.y - state.y;
+            const along = dx * ux + dy * uy, across = dx * uy - dy * ux;
+            if (along < 0 || along - rock.r > Math.max(22, speed * 14) || Math.abs(across) > rock.r + 3) continue;
+            // Si gira dal lato con meno strada da fare, ma non verso la zona morta.
+            let side = across > 0 ? -1 : 1;
+            if (Math.abs(wind) < 65 * DEG && side === Math.sign(wind)) side = -side;
+            const distance = Math.max(5, Math.round((Math.hypot(dx, dy) - rock.r) / 5) * 5);
+            consider({
+              time: (along - rock.r) / speed, label: `⚠ Scoglio a ${distance} m`,
+              message: `Scoglio sulla tua rotta: ${side === Math.sign(wind) ? "orza" : "poggia"} verso ${side > 0 ? "dritta (→)" : "sinistra (←)"} e passalo lasciandolo a ${side > 0 ? "sinistra" : "dritta"}. Muoviti subito: più aspetti, più dovrai girare.`
+            });
+          }
+        }
+        const me = asVessel();
+        for (const boat of state.traffic) {
+          const distance = Math.hypot(boat.x - state.x, boat.y - state.y);
+          const pass = closestApproach(me, boat);
+          if (distance > 80 || pass.time > 20 || pass.distance > 11 || (pass.time === 0 && distance > 11)) continue;
+          const way = rightOfWay(me, boat);
+          const bearing = wrapAngle(Math.atan2(boat.x - state.x, boat.y - state.y) - state.heading);
+          const where = Math.abs(bearing) < 20 * DEG ? "di prua" : Math.abs(bearing) > 130 * DEG ? "di poppa" : bearing > 0 ? "a dritta" : "a sinistra";
+          const advice = way.rule === "windward" ? "orza o vira per lasciarle spazio" : way.rule === "overtaking" ? "passale al largo" : "poggia e passale dietro, oppure vira";
+          consider({
+            time: pass.time, label: `⚠ Barca ${where}: ${way.yields ? "devi cedere" : "hai la precedenza"}`,
+            message: way.yields
+              ? `Barca ${where} in rotta di collisione. Tocca a te manovrare, perché ${ruleText(way)}: ${advice}.`
+              : `Barca ${where} in rotta di collisione, ma hai la precedenza: ${ruleText(way)}. Mantieni la rotta e tienila d’occhio.`
+          });
+        }
+        // Un attimo di memoria evita che l'avviso lampeggi quando il rischio è al limite.
+        if (found) lastDanger = { ...found, seen: state.time };
+        else if (lastDanger && (state.time - lastDanger.seen > 1.2 || state.time < lastDanger.seen)) lastDanger = null;
+        return lastDanger;
+      }
+
+      // ---- Filetti segnavento: 0 = tesi, 1 = del tutto staccati ----
+      function telltaleState(alpha) {
+        const a = Math.abs(alpha) * RAD;
+        if (state.apparent.speed < 0.6) return { windward: 0, leeward: 0, limp: 1 };
+        return { windward: clamp((15 - a) / 9, 0, 1), leeward: clamp((a - 28) / 9, 0, 1), limp: 0 };
+      }
+
+      function updateTelltaleUI(name, sail) {
+        const flow = telltaleState(sail.alpha);
+        const t = state.time;
+        const draw = (id, y, lift, droop, phase, color) => {
+          let d = `M3 ${y}`;
+          for (let i = 1; i <= 6; i++) {
+            const k = i / 6;
+            const wave = Math.sin(t * 15 - i * 1.3 + phase) * k * (0.35 + 1.6 * Math.max(lift, droop));
+            const x = 3 + 28 * k * (1 - 0.45 * Math.max(lift, droop) - 0.6 * flow.limp);
+            d += `L${x.toFixed(1)} ${clamp(y + (flow.limp ? 5 * k : wave - 4.5 * lift * k + 5 * droop * k), 1, 15).toFixed(1)}`;
+          }
+          $(id).setAttribute("d", d);
+          $(id).style.stroke = color;
+        };
+        // Il rosso è cucito sul lato sinistro della vela, il verde sul dritto: a seconda delle mure cambia chi è sopravento.
+        const windFromLeft = state.apparent.right >= 0;
+        draw(`${name}TellWind`, 5.5, flow.windward, 0, 0, windFromLeft ? "#d62839" : "#0b7a45");
+        draw(`${name}TellLee`, 10.5, 0, flow.leeward, 2, windFromLeft ? "#0b7a45" : "#d62839");
+        setText($(`${name}TellText`), flow.limp ? "Filetti fermi" : flow.windward > 0.25 ? "Sopravento si alza" : flow.leeward > 0.25 ? "Sottovento cade" : "Filetti tesi");
+      }
+
       function physicsStep(dt) {
         const boat = activeBoat();
         state.time += dt;
@@ -1178,6 +1471,8 @@
         state.heading = wrapAngle(state.heading + state.yawRate * dt);
         state.x += state.vx * dt;
         state.y += state.vy * dt;
+        updateTraffic(dt);
+        checkCollisions(dt);
 
         const wind = trueWindVector();
         seaDrift.x += wind.x * 0.22 * dt;
@@ -1194,11 +1489,12 @@
 
         const buoyDistance = Math.hypot(state.x - state.destination.x, state.y - state.destination.y);
         if (buoyDistance > 18) state.arrivalArmed = true;
-        if (!state.arrived && !state.capsized && state.arrivalArmed && buoyDistance < 9) {
+        if (!state.arrived && !state.capsized && !state.crash && state.arrivalArmed && buoyDistance < 9) {
           state.arrived = true;
           state.paused = true;
           $("arrivalTime").textContent = timeString(state.time);
           $("arrivalSpeed").textContent = `${formatNumber(state.maxSpeed * KNOTS)} kn`;
+          $("arrivalHits").textContent = String(state.hits);
           $("arrival").hidden = false;
           updatePauseButton();
         }
@@ -1268,7 +1564,7 @@
         return `La barca arretra e il timone funziona al contrario. Lasca ${single ? "la scotta" : "le scotte"} a circa 60° e tieni il timone tutto a ${side > 0 ? "dritta (→): la prua girerà a sinistra" : "sinistra (←): la prua girerà a dritta"}. Serve un po’ di pazienza.`;
       }
 
-      function updateCoach() {
+      function updateCoach(danger) {
         const windAngle = Math.abs(relativeTrueWind()) * RAD;
         const speed = Math.hypot(state.vx, state.vy);
         const destination = destinationInfo();
@@ -1281,6 +1577,8 @@
           message = "La barca è scuffiata: raddrizzala e riparti con le scotte lasche.";
         } else if (Math.abs(state.heel) > 22 * DEG) {
           message = "Stai sbandando troppo: lasca subito la scotta oppure orza un po’, altrimenti la barca scuffia.";
+        } else if (danger) {
+          message = danger.message;
         } else if (backing) {
           message = backing;
         } else if (windAngle < 30) {
@@ -1385,10 +1683,7 @@
 
         setText(ui.pointOfSail, point);
         ui.pointOfSail.className = `badge${point === "Zona morta" ? " warning" : ""}`;
-        // In poppa le mure sono sempre opposte al boma, anche con il vento dal lato della randa.
-        const starboardTack = Math.abs(trueRelative) > Math.PI / 2 && Math.abs(state.mainAngle) > 1 * DEG
-          ? state.mainAngle < 0
-          : trueRelative >= 0;
+        const starboardTack = playerOnStarboardTack();
         setText(ui.tackLabel, Math.abs(trueRelative) < 4 * DEG ? "Vento in prua" : `Mura a ${starboardTack ? "dritta" : "sinistra"}`);
         ui.hudWind.innerHTML = `${compass(state.windDirection)} · ${Math.round(state.windDirection)}° &nbsp; ${formatNumber(state.windSpeed)} m/s`;
         setText(ui.hudDistance, `${Math.round(destination.distance)} m`);
@@ -1421,13 +1716,16 @@
         updateTrimUI(ui.jibStatus, trimStatus(state.jibSheet, state.jib));
         setText(ui.mainDrive, `${Math.round(state.main.efficiency * 100)}%`);
         setText(ui.jibDrive, `${Math.round(state.jib.efficiency * 100)}%`);
-        setText(ui.destinationDistance, `${Math.round(destination.distance)} m`);
-        setText(ui.destinationBearing, `${pad(destination.bearing)}° ${compass(destination.bearing)}`);
         const heelDegrees = Math.round(Math.abs(state.heel) * RAD);
         setText($("heelGauge"), state.capsized ? "Scuffia!" : `Sbandamento ${heelDegrees}°${heelDegrees ? state.heel > 0 ? " a dritta" : " a sinistra" : ""}`);
         const heelClass = `hud-heel${heelDegrees >= 32 ? " bad" : heelDegrees >= 22 ? " warn" : ""}`;
         if ($("heelGauge").className !== heelClass) $("heelGauge").className = heelClass;
-        updateCoach();
+        updateTelltaleUI("main", state.main);
+        if (activeBoat().jibArea > 0) updateTelltaleUI("jib", state.jib);
+        const danger = currentDanger();
+        $("dangerHint").hidden = !danger;
+        if (danger) setText($("dangerHint"), danger.label);
+        updateCoach(danger);
         setText($("compassHeading"), `${pad(heading)}°`);
         drawCompass();
       }
@@ -1623,22 +1921,20 @@
         return { mesh, geometry, outline, segments, grid };
       }
 
-      function updateCurvedSail(sail, a, b, c, angle, camber, alpha, time) {
+      function updateCurvedSail(sail, a, b, c, angle, camber, alpha, time, flow = state.apparent) {
         const positions = sail.geometry.attributes.position.array;
-        const windSide = Math.cos(angle) * state.apparent.right + Math.sin(angle) * state.apparent.forward;
+        const windSide = Math.cos(angle) * flow.right + Math.sin(angle) * flow.forward;
         const side = windSide < 0 ? -1 : 1;
         const normal = new THREE.Vector3(side * Math.cos(angle), 0, -side * Math.sin(angle));
         const luffing = Math.abs(alpha) < 3 * DEG;
+        const bulge = (u, v) => camber * Math.pow(Math.max(0, 27 * (1 - u - v) * u * v), 0.62)
+          + (luffing ? Math.sin(time * 19 + u * 16 + v * 8) * 0.16 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u) : 0);
         for (let i = 0; i <= sail.segments; i++) {
           for (let j = 0; j <= sail.segments - i; j++) {
             const u = i / sail.segments;
             const v = j / sail.segments;
             const remaining = 1 - u - v;
-            const shape = Math.pow(Math.max(0, 27 * remaining * u * v), 0.62);
-            const flutter = luffing
-              ? Math.sin(time * 19 + u * 16 + v * 8) * 0.16 * Math.sin(Math.PI * v) * Math.sin(Math.PI * u)
-              : 0;
-            const offset = camber * shape + flutter;
+            const offset = bulge(u, v);
             const index = sail.grid.get(`${i},${j}`) * 3;
             positions[index] = a.x * remaining + b.x * u + c.x * v + normal.x * offset;
             positions[index + 1] = a.y * remaining + b.y * u + c.y * v;
@@ -1655,6 +1951,196 @@
           outline[index * 3 + 2] = point.z;
         });
         sail.outline.geometry.attributes.position.needsUpdate = true;
+        sail.surface = { a, b, c, normal, side, bulge };
+      }
+
+      // ---- Filetti in 3D: nastrini in coppia sulle due facce, più quelli sulla balumina della randa ----
+      const TELL_POINTS = 7;
+
+      function createTelltales(pairs, leech) {
+        const strips = [];
+        for (const [height, chord] of pairs) strips.push({ height, chord, face: -1 }, { height, chord, face: 1 });
+        for (const height of leech) strips.push({ height, chord: 1, face: 0 });
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(strips.length * TELL_POINTS * 6), 3));
+        geometry.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(strips.length * TELL_POINTS * 6), 3));
+        const indices = [];
+        strips.forEach((_, n) => {
+          for (let k = 0; k < TELL_POINTS - 1; k++) {
+            const i = (n * TELL_POINTS + k) * 2;
+            indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
+          }
+        });
+        geometry.setIndex(indices);
+        const solid = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        // La tela è un po' trasparente: il filetto sull'altra faccia si intravede.
+        const ghost = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.3, depthTest: false, depthWrite: false }));
+        const group = new THREE.Group();
+        group.add(ghost, solid);
+        solid.frustumCulled = ghost.frustumCulled = false;
+        return { group, geometry, strips };
+      }
+
+      function updateTelltales(tell, sail, alpha, time) {
+        const { a, b, c, normal, side, bulge } = sail.surface;
+        const flow = telltaleState(alpha);
+        const positions = tell.geometry.attributes.position.array;
+        const colors = tell.geometry.attributes.color.array;
+        const chordX = c.x - b.x, chordZ = c.z - b.z, chordLength = Math.hypot(chordX, chordZ) || 1;
+        const length = 0.95;
+        tell.strips.forEach((strip, n) => {
+          const loose = strip.face < 0 ? flow.windward : flow.leeward;
+          const rises = strip.face < 0 ? 1 : -1;
+          const span = 1 - strip.height;
+          // normal guarda sottovento; la faccia di dritta ha normale con x positiva.
+          const starboardFace = strip.face * side > 0;
+          const color = strip.face === 0 ? [0.72, 0.1, 0.16] : starboardFace ? [0.0, 0.2, 0.08] : [0.62, 0.02, 0.05];
+          for (let k = 0; k < TELL_POINTS; k++) {
+            const t = k / (TELL_POINTS - 1);
+            const reach = t * length * (1 - 0.5 * loose - 0.75 * flow.limp);
+            const chord = strip.chord + reach / (chordLength * span);
+            const v = span * Math.min(chord, 1), u = span - v;
+            const beyond = Math.max(0, chord - 1) * span;
+            const jitter = Math.sin(time * 15 - k * 1.1 + n * 1.7) * t;
+            const away = bulge(u, v) + strip.face * (0.045 + 0.1 * loose * Math.abs(jitter)) + (strip.face === 0 ? jitter * 0.06 + loose * t * 0.45 : 0);
+            const lift = jitter * (0.025 + 0.16 * loose) + rises * loose * t * 0.42 - flow.limp * t * 0.7;
+            const x = a.x * strip.height + b.x * u + c.x * v + chordX * beyond + normal.x * away;
+            const y = a.y * strip.height + b.y * u + c.y * v + lift;
+            const z = a.z * strip.height + b.z * u + c.z * v + chordZ * beyond + normal.z * away;
+            for (const edge of [0, 1]) {
+              const i = ((n * TELL_POINTS + k) * 2 + edge) * 3;
+              positions[i] = x; positions[i + 1] = y + (edge - 0.5) * 0.085; positions[i + 2] = z;
+              colors.set(color, i);
+            }
+          }
+        });
+        tell.geometry.attributes.position.needsUpdate = true;
+        tell.geometry.attributes.color.needsUpdate = true;
+      }
+
+      // ---- Scogli in 3D ----
+      const FOAM_RINGS = [[0.8, 0.9], [1.08, 0.75], [1.35, 0.3], [1.7, 0]];
+      const FOAM_STEPS = 36;
+
+      function createRock(rock, material, foamMaterial) {
+        const random = (n) => { const value = Math.sin(rock.seed + n * 78.233) * 43758.5453; return value - Math.floor(value); };
+        const positions = [], colors = [];
+        const stones = [{ x: 0, z: 0, size: rock.r * 0.82, tall: rock.r * (0.5 + 0.35 * random(1)) }];
+        for (let i = 0; i < 4; i++) {
+          const angle = (i + random(i + 2)) * TAU / 4, size = rock.r * (0.28 + 0.16 * random(i + 8));
+          stones.push({ x: Math.sin(angle) * (rock.r - size), z: Math.cos(angle) * (rock.r - size), size, tall: size * (0.6 + 0.6 * random(i + 14)) });
+        }
+        const base = new THREE.IcosahedronGeometry(1, 2).attributes.position.array;
+        stones.forEach((stone, n) => {
+          for (let i = 0; i < base.length; i += 3) {
+            const [x, y, z] = [base[i], base[i + 1], base[i + 2]];
+            const bump = 1 + 0.16 * Math.sin(x * 4.1 + rock.seed + n) * Math.cos(z * 3.7 - n) + 0.1 * Math.sin(y * 6.3 + x * 5.2 + rock.seed);
+            const height = y * stone.tall * bump * 1.25;
+            positions.push(stone.x + x * stone.size * bump, height, stone.z + z * stone.size * bump);
+            // Scuro e verdastro vicino all'acqua, chiaro in cima.
+            const dry = clamp((height - 0.35) / 0.8, 0, 1), grain = 0.9 + 0.2 * random(Math.floor(i / 9) + n * 400);
+            colors.push((0.045 + 0.24 * dry) * grain, (0.06 + 0.2 * dry) * grain, (0.045 + 0.155 * dry) * grain);
+          }
+        });
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        geometry.computeVertexNormals();
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(rock.x, SEA_LEVEL, -rock.y);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+
+        const foamGeometry = new THREE.BufferGeometry();
+        const count = FOAM_RINGS.length * (FOAM_STEPS + 1);
+        foamGeometry.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(count * 3), 3));
+        foamGeometry.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(count * 4).fill(1), 4));
+        const indices = [];
+        for (let ring = 0; ring < FOAM_RINGS.length - 1; ring++) {
+          for (let i = 0; i < FOAM_STEPS; i++) {
+            const at = ring * (FOAM_STEPS + 1) + i, out = at + FOAM_STEPS + 1;
+            indices.push(at, out, at + 1, at + 1, out, out + 1);
+          }
+        }
+        foamGeometry.setIndex(indices);
+        const foam = new THREE.Mesh(foamGeometry, foamMaterial);
+        foam.renderOrder = 1; // Dopo l'acqua, che è trasparente e altrimenti la coprirebbe.
+        foam.frustumCulled = false;
+        return { rock, mesh, foam };
+      }
+
+      function updateRockFoam({ rock, foam }) {
+        const near = Math.hypot(rock.x - state.x, rock.y - state.y) < 170;
+        foam.visible = near;
+        if (!near) return;
+        const positions = foam.geometry.attributes.position.array, colors = foam.geometry.attributes.color.array;
+        FOAM_RINGS.forEach(([radius, alpha], ring) => {
+          for (let i = 0; i <= FOAM_STEPS; i++) {
+            const angle = (i % FOAM_STEPS) / FOAM_STEPS * TAU;
+            const swell = Math.sin(angle * 3 + rock.seed + state.time * 0.9) * 0.5 + Math.sin(angle * 7 - state.time * 1.4 + rock.seed) * 0.5;
+            const distance = rock.r * radius + (ring ? 0.35 * swell * ring / 2 : 0);
+            const x = rock.x + Math.sin(angle) * distance, z = -rock.y + Math.cos(angle) * distance;
+            const n = ring * (FOAM_STEPS + 1) + i;
+            positions[n * 3] = x; positions[n * 3 + 1] = SEA_LEVEL + waveHeight(x, z) + 0.05; positions[n * 3 + 2] = z;
+            colors[n * 4 + 3] = clamp(alpha * (0.75 + 0.35 * swell), 0, 1);
+          }
+        });
+        foam.geometry.attributes.position.needsUpdate = true;
+        foam.geometry.attributes.color.needsUpdate = true;
+      }
+
+      function syncRocks3D(v) {
+        if (v.rockSource !== state.rocks) {
+          v.rockSource = state.rocks;
+          v.rocks.forEach(({ mesh, foam }) => {
+            v.scene.remove(mesh, foam);
+            mesh.geometry.dispose(); foam.geometry.dispose();
+          });
+          v.rocks = state.rocks.map((rock) => createRock(rock, v.rockMaterial, v.foamMaterial));
+          v.rocks.forEach(({ mesh, foam }) => v.scene.add(mesh, foam));
+        }
+        v.rocks.forEach(updateRockFoam);
+      }
+
+      // ---- Altre barche in 3D: stesso scafo della deriva, colori propri ----
+      const TRAFFIC_COLORS = [
+        { hull: 0x2f5d8a, sail: 0xf7f7f2, css: "#2f5d8a" }, { hull: 0xb8433a, sail: 0xf4efe2, css: "#b8433a" },
+        { hull: 0x3b3f46, sail: 0xe9eef0, css: "#3b3f46" }, { hull: 0x6a4c93, sail: 0xf6f1fa, css: "#6a4c93" }
+      ];
+
+      function createTrafficBoat(colors, hullGeometry, metalMaterial, deckMaterial) {
+        const group = new THREE.Group(), heel = new THREE.Group();
+        group.add(heel);
+        const hull = new THREE.Mesh(hullGeometry, new THREE.MeshStandardMaterial({ color: colors.hull, roughness: 0.5, side: THREE.DoubleSide }));
+        hull.castShadow = true;
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.35, 1.65), deckMaterial);
+        cabin.position.set(0, 0.76, -0.45);
+        const mast = cylinderBetween(new THREE.Vector3(0, 0.58, -0.8), new THREE.Vector3(0, 7.9, -0.8), 0.055, metalMaterial);
+        const boom = cylinderBetween(new THREE.Vector3(0, 1.42, -0.8), new THREE.Vector3(0, 1.42, 3), 0.065, metalMaterial);
+        const main = createCurvedSail(colors.sail, 8), jib = createCurvedSail(colors.sail, 8);
+        heel.add(hull, cabin, mast, boom, main.mesh, main.outline, jib.mesh, jib.outline);
+        return { group, heel, boom, main, jib, trimmed: null };
+      }
+
+      function syncTraffic3D(v) {
+        v.traffic.forEach((model, i) => {
+          const boat = state.traffic[i];
+          model.group.visible = Boolean(boat);
+          if (!boat) return;
+          const z = -boat.y;
+          model.group.position.set(boat.x, waveHeight(boat.x, z), z);
+          model.group.rotation.y = -boat.heading;
+          model.heel.rotation.z = -boat.heel;
+          model.heel.rotation.x = (waveHeight(boat.x + Math.sin(boat.heading) * 2.6, z - Math.cos(boat.heading) * 2.6) - waveHeight(boat.x - Math.sin(boat.heading) * 2.6, z + Math.cos(boat.heading) * 2.6)) / 5.2 * 0.8;
+          if (model.trimmed !== null && Math.abs(model.trimmed - boat.sailAngle) < 0.01) return;
+          model.trimmed = boat.sailAngle;
+          const angle = boat.sailAngle, wind = windOn(boat.heading);
+          const flow = { right: -Math.sin(wind), forward: -Math.cos(wind) };
+          const start = new THREE.Vector3(0, 1.42, -0.8), end = new THREE.Vector3(Math.sin(angle) * 3.85, 1.42, -0.8 + Math.cos(angle) * 3.85);
+          setCylinderBetween(model.boom, start, end);
+          updateCurvedSail(model.main, new THREE.Vector3(0, 7.75, -0.8), start, end, angle, 0.5, 1, 0, flow);
+          updateCurvedSail(model.jib, new THREE.Vector3(0, 7.25, -0.8), new THREE.Vector3(0, 0.72, -3.62),
+            new THREE.Vector3(Math.sin(angle) * 1.55, 1.32, -2.3 + Math.cos(angle) * 1.55), angle, 0.36, 1, 0, flow);
+        });
       }
 
       function createSeaUniforms() {
@@ -2196,7 +2682,11 @@
 
         const mainSail = createCurvedSail(0xffd166);
         const jibSail = createCurvedSail(0x55e0d1);
-        heelGroup.add(mainSail.mesh, mainSail.outline, jibSail.mesh, jibSail.outline);
+        const mainTell = createTelltales([[0.22, 0.3], [0.48, 0.3]], [0.18, 0.4, 0.62]);
+        const jibTell = createTelltales([[0.18, 0.22], [0.4, 0.22], [0.62, 0.22]], []);
+        heelGroup.add(mainSail.mesh, mainSail.outline, jibSail.mesh, jibSail.outline, mainTell.group, jibTell.group);
+        const traffic = TRAFFIC_COLORS.map((colors) => createTrafficBoat(colors, hull.geometry, metalMaterial, hullMaterial));
+        traffic.forEach((model) => scene.add(model.group));
 
         const buoy = new THREE.Group();
         const buoyMaterial = new THREE.MeshStandardMaterial({ color: 0xf39862, roughness: 0.55 });
@@ -2229,8 +2719,11 @@
           renderer, scene, camera, seaUniforms, sky, water, wakeMesh, bowWave, spray, clouds, boat, heelGroup, sun,
           rudderAbovePlane: rudderAboveMaterial.clippingPlanes[0], rudderBelowPlane: rudderBelowMaterial.clippingPlanes[0], flow: 0, flowTime: state.time,
           hull, cockpit, cabin, keel, mast, forestay,
-          boom, rudderPivot, mainSail, jibSail, buoy, buoyRing, route, track, apparentArrow,
-          yaw: -state.heading + 1.05, pitch: 0.32, distance: 21, heel: 0,
+          boom, rudderPivot, mainSail, jibSail, mainTell, jibTell, buoy, buoyRing, route, track, apparentArrow,
+          yaw: -state.heading, orbit: 0, follow: true, lastRender: performance.now(), pitch: 0.32, distance: 21, heel: 0,
+          traffic, rocks: [], rockSource: null,
+          rockMaterial: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }),
+          foamMaterial: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
           dragging: false, pointerX: 0, pointerY: 0
         };
 
@@ -2245,7 +2738,9 @@
         });
         $("sea3d").addEventListener("pointermove", (event) => {
           if (!view3D.dragging) return;
-          view3D.yaw -= (event.clientX - view3D.pointerX) * 0.008;
+          const turn = (event.clientX - view3D.pointerX) * 0.008;
+          view3D.yaw -= turn;
+          view3D.orbit -= turn;
           view3D.pitch = clamp(view3D.pitch + (event.clientY - view3D.pointerY) * 0.006, 0.12, 1.42);
           view3D.pointerX = event.clientX;
           view3D.pointerY = event.clientY;
@@ -2258,11 +2753,38 @@
           view3D.distance = clamp(view3D.distance * Math.exp(event.deltaY * 0.001), 10, 55);
         }, { passive: false });
         $("sea3d").addEventListener("dblclick", () => {
-          view3D.yaw = -state.heading + 1.05;
+          aimFromStern();
           view3D.pitch = 0.32;
           view3D.distance = 21;
         });
         resize3D();
+      }
+
+      // yaw è assoluto; orbit è lo scostamento dalla poppa scelto trascinando.
+      function aimFromStern() {
+        view3D.yaw = -state.heading;
+        view3D.orbit = 0;
+      }
+
+      function showCameraHint() {
+        const hint = $("cameraHint");
+        hint.textContent = view3D.follow
+          ? "Camera di poppa · trascina per ruotare · C per fissarla"
+          : "Camera fissa · trascina per ruotare · C per tornare a poppa";
+        // Togliere e rimettere l'elemento fa ripartire la dissolvenza.
+        hint.hidden = true;
+        void hint.offsetWidth;
+        hint.hidden = false;
+      }
+
+      function toggleCamera() {
+        if (!state.view3D) return;
+        view3D.follow = !view3D.follow;
+        if (view3D.follow) view3D.orbit = 0;
+        const button = $("cameraButton");
+        button.setAttribute("aria-pressed", String(view3D.follow));
+        button.title = view3D.follow ? "Passa alla camera fissa (C)" : "Passa alla camera di poppa (C)";
+        showCameraHint();
       }
 
       function resize3D() {
@@ -2331,6 +2853,11 @@
         const jibTack = new THREE.Vector3(0, 0.72, -3.62);
         const jibClew = new THREE.Vector3(Math.sin(state.jibAngle) * 1.55, 1.32, -2.3 + Math.cos(state.jibAngle) * 1.55);
         updateCurvedSail(v.jibSail, jibTop, jibTack, jibClew, state.jibAngle, 0.36, state.jib.alpha, state.time);
+        updateTelltales(v.mainTell, v.mainSail, state.main.alpha, state.time);
+        updateTelltales(v.jibTell, v.jibSail, state.jib.alpha, state.time);
+        v.jibTell.group.visible = model.jibArea > 0;
+        syncRocks3D(v);
+        syncTraffic3D(v);
 
         // A scatti di una cella: i vertici restano fermi sull'acqua mentre la barca avanza.
         v.water.position.set(Math.round(state.x / WATER_CELL) * WATER_CELL, SEA_LEVEL, Math.round(boatZ / WATER_CELL) * WATER_CELL);
@@ -2369,6 +2896,13 @@
         v.sun.target.position.set(state.x, 0, boatZ);
         v.sun.target.updateMatrixWorld();
         const target = new THREE.Vector3(state.x, 2.8, boatZ);
+        const now = performance.now();
+        if (v.follow) {
+          // Un leggero ritardo lascia percepire la virata invece di far ruotare solo il mare.
+          const ease = 1 - Math.exp(-4 * Math.min((now - v.lastRender) / 1000, 0.1));
+          v.yaw += wrapAngle(v.orbit - state.heading - v.yaw) * ease;
+        }
+        v.lastRender = now;
         const horizontal = Math.cos(v.pitch) * v.distance;
         v.camera.position.set(
           target.x + Math.sin(v.yaw) * horizontal,
@@ -2380,19 +2914,31 @@
       }
 
       function setView(use3D) {
-        if (use3D) init3D();
+        if (use3D) {
+          try {
+            init3D();
+          } catch (error) {
+            console.warn("Vista 3D non disponibile", error);
+            use3D = false;
+            $("viewButton").disabled = true;
+          }
+        }
         if (use3D && state.placing) togglePlacing();
         state.view3D = use3D;
         wrap.classList.toggle("is-3d", use3D);
         $("sea").hidden = use3D;
         $("sea3d").hidden = !use3D;
-        $("cameraHint").hidden = !use3D;
+        $("cameraButton").hidden = !use3D;
+        if (use3D) showCameraHint(); else $("cameraHint").hidden = true;
         $("canvasLegend").hidden = use3D;
         $("viewButton").setAttribute("aria-pressed", String(use3D));
         $("viewButton").title = use3D ? "Passa alla vista 2D" : "Passa alla vista 3D";
-        $("viewButton").querySelector("span").textContent = use3D ? "Vista 2D" : "Vista 3D";
+        $("viewButton").querySelector("span").textContent = use3D ? "2D" : "3D";
+        if ($("viewButton").disabled) $("viewButton").title = "Vista 3D non disponibile: WebGL non è attivo";
         if (use3D) resize3D();
       }
+
+      const focusView = () => (state.view3D ? $("sea3d") : canvas).focus();
 
       function resizeCanvas() {
         const rect = wrap.getBoundingClientRect();
@@ -2406,15 +2952,20 @@
         resize3D();
       }
 
+      // Piantando la boa si guarda da più in alto, per poterla mettere lontano.
+      let zoom2D = 2.9;
+
       function worldScale() {
-        return clamp(Math.min(width / 390, height / 275), 1.25, 2.35);
+        return clamp(Math.min(width / 390, height / 275), 1.25, 2.35) * (state.placing ? 1 : zoom2D);
       }
 
+      // La barca è in scala con scogli e mare; solo da molto in alto resta ingrandita per essere visibile.
+      const drawnBoatScale = (hullLength) => Math.max(0.169 * worldScale(), 0.75) * hullLength;
+
       function camera() {
-        return {
-          x: state.x + (state.destination.x - state.x) * 0.07,
-          y: state.y + (state.destination.y - state.y) * 0.07
-        };
+        const dx = state.destination.x - state.x, dy = state.destination.y - state.y;
+        const lead = Math.min(0.07, 70 / worldScale() / (Math.hypot(dx, dy) || 1));
+        return { x: state.x + dx * lead, y: state.y + dy * lead };
       }
 
       function screenPoint(x, y) {
@@ -2521,7 +3072,7 @@
 
       // In 2D la barca è disegnata più grande del reale: la scia parte dalla poppa disegnata.
       function drawWake() {
-        const unit = (worldScale() / 1.12) * activeBoat().scale2D;
+        const unit = drawnBoatScale(activeBoat().hullLength);
         const sternGap = 14 * unit;
         const boat = screenPoint(state.x, state.y);
         const f = forwardVector();
@@ -2686,6 +3237,49 @@
         ctx.fillText("BOA", p.x, p.y + 31);
       }
 
+      function drawRocks() {
+        const scale = worldScale();
+        for (const rock of state.rocks) {
+          const p = screenPoint(rock.x, rock.y), radius = rock.r * scale;
+          if (p.x < -radius * 2 || p.x > width + radius * 2 || p.y < -radius * 2 || p.y > height + radius * 2) continue;
+          const outline = (size, wobble) => {
+            ctx.beginPath();
+            for (let i = 0; i < 28; i++) {
+              const angle = i / 28 * TAU;
+              const reach = radius * size * (1 + 0.09 * Math.sin(angle * 3 + rock.seed) + 0.06 * Math.sin(angle * 7 + rock.seed * 2) + wobble * Math.sin(angle * 4 + state.time * 1.3 + rock.seed));
+              ctx.lineTo(p.x + Math.cos(angle) * reach, p.y + Math.sin(angle) * reach);
+            }
+            ctx.closePath();
+          };
+          ctx.fillStyle = "rgba(225, 248, 246, 0.22)"; outline(1.45, 0.05); ctx.fill();
+          ctx.fillStyle = "rgba(240, 252, 251, 0.5)"; outline(1.16, 0.04); ctx.fill();
+          ctx.fillStyle = "#4d5047"; outline(0.98, 0); ctx.fill();
+          ctx.fillStyle = "#85806f"; ctx.save(); ctx.translate(-radius * 0.09, -radius * 0.1); outline(0.66, 0); ctx.fill(); ctx.restore();
+          ctx.fillStyle = "#aaa48f"; ctx.save(); ctx.translate(-radius * 0.16, -radius * 0.18); outline(0.3, 0); ctx.fill(); ctx.restore();
+        }
+      }
+
+      function drawTraffic() {
+        const scale = drawnBoatScale(1);
+        state.traffic.forEach((boat, i) => {
+          const p = screenPoint(boat.x, boat.y);
+          if (p.x < -60 || p.x > width + 60 || p.y < -60 || p.y > height + 60) return;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(boat.heading);
+          ctx.scale(scale, scale);
+          ctx.strokeStyle = "rgba(225, 248, 246, 0.4)"; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(-6, 16); ctx.lineTo(-13, 44); ctx.moveTo(6, 16); ctx.lineTo(13, 44); ctx.stroke();
+          ctx.fillStyle = TRAFFIC_COLORS[i].css; ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 0.9;
+          ctx.beginPath(); ctx.moveTo(0, -24); ctx.bezierCurveTo(7, -16, 9, 4, 7, 15); ctx.quadraticCurveTo(0, 18, -7, 15); ctx.bezierCurveTo(-9, 4, -7, -16, 0, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#f7f7f2"; ctx.strokeStyle = "#4a5a5c"; ctx.lineWidth = 0.8;
+          const angle = boat.sailAngle;
+          ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(0, -4); ctx.lineTo(Math.sin(angle) * 19, -5 + Math.cos(angle) * 19); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(0, -8); ctx.lineTo(Math.sin(angle) * 8, -9 + Math.cos(angle) * 5); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+      }
+
       function drawApparentWind() {
         if (state.apparent.speed < 0.15) return;
         const boat = screenPoint(state.x, state.y);
@@ -2698,7 +3292,7 @@
 
       function drawBoat() {
         const p = screenPoint(state.x, state.y);
-        const scale = (worldScale() / 1.12) * activeBoat().scale2D;
+        const scale = drawnBoatScale(activeBoat().hullLength);
         ctx.save();
         ctx.translate(p.x + 2, p.y + 4);
         ctx.rotate(state.heading);
@@ -2779,7 +3373,7 @@
 
       function drawNorth() {
         const x = width - 31;
-        const y = height - 36;
+        const y = height / 2;
         ctx.strokeStyle = "rgba(255,255,255,0.35)";
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(x, y, 16, 0, TAU); ctx.stroke();
@@ -2796,7 +3390,9 @@
         drawSea();
         drawWake();
         drawTrackAndRoute();
+        drawRocks();
         drawBuoy();
+        drawTraffic();
         drawApparentWind();
         drawBoat();
       }
@@ -2815,6 +3411,7 @@
         }
         state.x = 0; state.y = 0; state.vx = 0; state.vy = 0;
         state.heading = state.initialHeading; state.yawRate = 0;
+        if (view3D && view3D.follow) aimFromStern();
         state.rudder = 0; state.actualRudder = 0;
         const initialApparent = apparentWind();
         state.tackSide = initialApparent.right >= 0 ? 1 : -1;
@@ -2825,12 +3422,14 @@
         state.track = [{ x: 0, y: 0 }]; state.lastTrackX = 0; state.lastTrackY = 0;
         wake = [];
         state.heel = 0; state.heelRate = 0; state.capsized = false; $("capsize").hidden = true;
-        state.placing = false;
+        state.crash = null; state.hits = 0; state.contactTime = 0; $("crash").hidden = true;
+        // Ricominciando gli scogli restano dove sono, per riprovare la stessa rotta.
+        if (newDestination || !state.rocks.length) { state.traffic = []; generateRocks(); }
+        generateTraffic();
+        if (state.placing) togglePlacing();
         controls.rudder.value = "0";
         controls.mainSheet.value = String(state.mainSheet);
         controls.jibSheet.value = String(state.jibSheet);
-        canvas.classList.remove("placing"); $("placingHint").hidden = true; $("placeBuoyButton").classList.remove("active");
-        $("placeBuoyButton").textContent = "Posiziona boa";
         $("arrival").hidden = true;
         updateWind();
         state.apparent = apparentWind();
@@ -2848,10 +3447,13 @@
       }
 
       function togglePause() {
-        if (state.arrived || state.capsized || state.setupOpen) return;
+        if (state.arrived || state.capsized || state.crash || state.setupOpen) return;
         state.paused = !state.paused;
         updatePauseButton();
       }
+
+      // La boa si posiziona dall'alto: a fine operazione si torna alla vista di partenza.
+      let returnTo3D = false;
 
       function togglePlacing() {
         state.placing = !state.placing;
@@ -2860,6 +3462,7 @@
         $("placeBuoyButton").classList.toggle("active", state.placing);
         $("placeBuoyButton").textContent = state.placing ? "Annulla" : "Posiziona boa";
         if (state.placing) canvas.focus();
+        else if (returnTo3D) { returnTo3D = false; setView(true); }
       }
 
       function updateKeyboardControls(dt) {
@@ -2887,7 +3490,7 @@
         if (!state.paused) {
           accumulator += dt * state.timeScale;
           let steps = 0;
-          while (accumulator >= STEP && steps < 40) {
+          while (accumulator >= STEP && steps < 40 && !state.paused) {
             physicsStep(STEP);
             accumulator -= STEP;
             steps++;
@@ -2913,6 +3516,7 @@
       controls.jibSheet.addEventListener("input", () => { state.jibSheet = Number(controls.jibSheet.value); });
       $("centerRudder").addEventListener("click", () => { state.rudder = 0; controls.rudder.value = "0"; });
       $("viewButton").addEventListener("click", () => setView(!state.view3D));
+      $("cameraButton").addEventListener("click", toggleCamera);
       $("pauseButton").addEventListener("click", togglePause);
       $("resetButton").addEventListener("click", () => resetRoute(false));
       $("newRouteButton").addEventListener("click", () => resetRoute(true));
@@ -2932,13 +3536,23 @@
         $("capsize").hidden = true;
         state.paused = false;
         updatePauseButton();
-        (state.view3D ? $("sea3d") : canvas).focus();
+        focusView();
       });
       $("speedButton").addEventListener("click", () => {
         const speeds = [1, 2, 4];
         state.timeScale = speeds[(speeds.indexOf(state.timeScale) + 1) % speeds.length];
         $("speedButton").textContent = `${state.timeScale}×`;
       });
+      $("crashResetButton").addEventListener("click", () => resetRoute(false));
+      $("crashResumeButton").addEventListener("click", resumeAfterCrash);
+      const obstacleToggle = (id, key, generate) => $(id).addEventListener("click", () => {
+        state[key] = !state[key];
+        $(id).classList.toggle("active", state[key]);
+        $(id).setAttribute("aria-pressed", String(state[key]));
+        generate();
+      });
+      obstacleToggle("rocksButton", "rocksOn", generateRocks);
+      obstacleToggle("trafficButton", "trafficOn", generateTraffic);
       $("randomWindButton").addEventListener("click", () => {
         state.baseWindDirection = Math.floor(Math.random() * 360);
         state.baseWindSpeed = Math.round((3 + Math.random() * 7) * 10) / 10;
@@ -2955,9 +3569,13 @@
         updateWind();
       });
       $("placeBuoyButton").addEventListener("click", () => {
-        if (state.view3D) setView(false);
+        if (state.view3D) { returnTo3D = true; setView(false); }
         togglePlacing();
       });
+      canvas.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        zoom2D = clamp(zoom2D * Math.exp(-event.deltaY * 0.001), 0.8, 4);
+      }, { passive: false });
       canvas.addEventListener("pointerdown", (event) => {
         if (!state.placing) return;
         const rect = canvas.getBoundingClientRect();
@@ -2970,6 +3588,7 @@
           y: cam.y - (sy - height / 2) / scale
         };
         state.arrivalArmed = true;
+        generateRocks();
         togglePlacing();
         if (state.arrived) {
           state.arrived = false; state.paused = false; $("arrival").hidden = true; updatePauseButton();
@@ -2995,17 +3614,10 @@
         document.body.classList.remove("setup-open");
         document.body.classList.toggle("laser-active", selectedBoat === "laser");
         $("setupScreen").hidden = true;
-        $("gameHeader").inert = false;
-        $("gameMain").inert = false;
+        wrap.inert = false;
         $("jibControl").hidden = activeBoat().jibArea === 0;
-        $("sailNote").innerHTML = activeBoat().jibArea === 0
-          ? "La scotta regola solo <strong>quanto può aprirsi</strong> la vela: il lato lo decide il vento. Avvicinala a 0° per cazzare, allontanala per lascare. In virata la randa passa da sola sul nuovo lato; in abbattuta cazzala prima che il boma passi."
-          : "La scotta regola solo <strong>quanto può aprirsi</strong> la vela: il lato lo decide il vento. Avvicinala a 0° per cazzare, allontanala per lascare. In virata le vele passano da sole sul nuovo lato; in abbattuta cazza la randa prima che il boma passi.";
-        $("shortcutBar").innerHTML = activeBoat().jibArea === 0
-          ? "<kbd>←</kbd> <kbd>→</kbd> timone &nbsp;·&nbsp; <kbd>↑</kbd> <kbd>↓</kbd> centra &nbsp;·&nbsp; <kbd>A</kbd> <kbd>D</kbd> randa &nbsp;·&nbsp; <kbd>S</kbd> randa 0° &nbsp;·&nbsp; <kbd>Spazio</kbd> pausa &nbsp;·&nbsp; <kbd>R</kbd> ricomincia"
-          : "<kbd>←</kbd> <kbd>→</kbd> timone &nbsp;·&nbsp; <kbd>↑</kbd> <kbd>↓</kbd> centra &nbsp;·&nbsp; <kbd>A</kbd> <kbd>D</kbd> randa &nbsp;·&nbsp; <kbd>S</kbd> randa 0° &nbsp;·&nbsp; <kbd>Q</kbd> <kbd>E</kbd> fiocco &nbsp;·&nbsp; <kbd>W</kbd> fiocco 0° &nbsp;·&nbsp; <kbd>Spazio</kbd> pausa &nbsp;·&nbsp; <kbd>R</kbd> ricomincia";
         resetRoute(false);
-        canvas.focus();
+        focusView();
       });
       $("helpButton").addEventListener("click", () => helpDialog.showModal());
       $("closeHelp").addEventListener("click", () => helpDialog.close());
@@ -3020,9 +3632,10 @@
         if (event.metaKey || event.ctrlKey || event.altKey) { keys.clear(); return; }
         if (key === "escape" && state.placing) { togglePlacing(); return; }
         if (helpDialog.open || event.target.matches("textarea, select, input:not([type='range'])")) return;
-        if (key === " " && event.target.matches("button")) return;
+        if (key === " " && event.target.matches("button, summary")) return;
         if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) event.preventDefault();
         if (key === " " && !event.repeat) { togglePause(); return; }
+        if (key === "c") { if (!event.repeat) toggleCamera(); return; }
         if (key === "r" && !event.repeat) { resetRoute(false); return; }
         if (key === "arrowup" || key === "arrowdown") {
           state.rudder = 0; controls.rudder.value = "0"; return;
@@ -3043,12 +3656,19 @@
       window.SailLab = {
         getState: () => JSON.parse(JSON.stringify(state)),
         get3DState: () => view3D ? {
-          yaw: view3D.yaw, pitch: view3D.pitch, distance: view3D.distance,
+          yaw: view3D.yaw, follow: view3D.follow, pitch: view3D.pitch, distance: view3D.distance,
           heel: view3D.heel, drawCalls: view3D.renderer.info.render.calls,
           boatType: state.boatType, jibVisible: view3D.jibSail.mesh.visible,
           cloudCount: view3D.clouds.length
         } : null,
-        sailAerodynamics,
+        sailAerodynamics, rightOfWay, resumeAfterCrash,
+        place: ({ x, y, rocks, traffic, destination }) => {
+          if (x !== undefined) state.x = x;
+          if (y !== undefined) state.y = y;
+          if (rocks) state.rocks = rocks;
+          if (traffic) state.traffic = traffic;
+          if (destination) state.destination = destination;
+        },
         reset: () => resetRoute(false),
         step: (seconds) => {
           const steps = Math.min(120000, Math.ceil(seconds / STEP));
@@ -3072,8 +3692,14 @@
         }
       };
 
+      // Sugli schermi piccoli i pannelli partono chiusi per lasciare libero il mare.
+      if (window.innerWidth <= 760 || window.innerHeight < (window.innerWidth < 1280 ? 720 : 620)) {
+        $("windPanel").open = false;
+        $("destinationPanel").open = false;
+      }
       resizeCanvas();
       resetRoute(false);
+      setView(true);
       requestAnimationFrame(frame);
     })();
   </script>
